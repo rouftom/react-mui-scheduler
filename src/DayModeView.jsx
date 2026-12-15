@@ -79,7 +79,7 @@ function DayModeView (props) {
     options,
     columns,
     rows,
-    PaperProps,
+    PaperProps = {},
     searchResult,
     onTaskClick,
     onCellClick,
@@ -351,10 +351,6 @@ DayModeView.propTypes = {
   onTaskClick: PropTypes.func.isRequired,
   onCellClick: PropTypes.func.isRequired,
   onEventsChange: PropTypes.func.isRequired
-}
-
-DayModeView.defaultProps = {
-  PaperProps: {}
 }
 
 export default DayModeView

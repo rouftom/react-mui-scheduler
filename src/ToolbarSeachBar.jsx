@@ -1,16 +1,16 @@
-import React, {useContext, useState} from 'react'
+import React, { useContext, useState } from 'react'
 import PropTypes from 'prop-types'
 import { format, parse } from 'date-fns'
-import { useTranslation } from 'react-i18next'
-import {styled, useTheme} from '@mui/material/styles'
-import { TextField, Autocomplete, Box } from "@mui/material"
-import DateFnsLocaleContext from "../locales/dateFnsContext"
+import { styled, useTheme } from '@mui/material/styles'
+import { TextField, Autocomplete, Box } from '@mui/material'
+import DateFnsLocaleContext from '../locales/dateFnsContext'
+import { useTranslator } from '../locales/i18n.js'
 
 const StyledAutoComplete = styled(Autocomplete)(({ theme }) => ({
   color: 'inherit',
   width: '100%',
   display: 'inline-flex',
-  margin: theme.spacing(.5, 1.5),
+  margin: theme.spacing(0.5, 1.5),
   transition: theme.transitions.create('width'),
   [theme.breakpoints.up('sm')]: {
     width: '100%'
@@ -22,15 +22,15 @@ const StyledAutoComplete = styled(Autocomplete)(({ theme }) => ({
   [theme.breakpoints.up('lg')]: {
     //width: '27ch'
     width: '100%'
-  },
+  }
 }))
 
-function ToolbarSearchbar (props) {
+function ToolbarSearchbar(props) {
   const { events, onInputChange } = props
 
   const theme = useTheme()
 
-  const { t } = useTranslation(['common'])
+  const t = useTranslator()
   const dateFnsLocale = useContext(DateFnsLocaleContext)
 
   const [value, setValue] = useState('')
@@ -49,31 +49,34 @@ function ToolbarSearchbar (props) {
       onChange={handleOnChange}
       id="scheduler-autocomplete"
       sx={{ display: 'inline-flex' }}
-      groupBy={(option) => option ? option?.groupLabel : null}
-      isOptionEqualToValue={(option, value) => (
+      groupBy={option => (option ? option?.groupLabel : null)}
+      isOptionEqualToValue={(option, value) =>
         typeof value !== 'object' && option.groupLabel === value.groupLabel
+      }
+      options={events?.sort(
+        (a, b) => -b.groupLabel.localeCompare(a.groupLabel)
       )}
-      options={events?.sort((a, b) => -b.groupLabel.localeCompare(a.groupLabel))}
-      getOptionLabel={(option) => (
-        option ?
-          `${option.user || ''} | ${format(
-            parse(option?.date, 'yyyy-MM-dd', new Date()),
-            'dd-MM-yyyy'
-          )} | (${option.startHour || ''} - ${option.endHour || ''})` : ''
-      )}
+      getOptionLabel={option =>
+        option
+          ? `${option.user || ''} | ${format(
+              parse(option?.date, 'yyyy-MM-dd', new Date()),
+              'dd-MM-yyyy'
+            )} | (${option.startHour || ''} - ${option.endHour || ''})`
+          : ''
+      }
       onInputChange={(event, newInputValue) => {
         setInputValue(newInputValue)
         onInputChange(newInputValue)
       }}
       renderOption={(props, option) => (
-        <Box component="li" sx={{ fontSize: 12 }} { ...props }>
+        <Box component="li" sx={{ fontSize: 12 }} {...props}>
           <Box
             component="span"
             sx={{
               width: 16,
               height: 16,
               mr: 1,
-              borderRadius: "50%",
+              borderRadius: '50%',
               backgroundColor: option?.color || theme.palette.secondary.main
             }}
           />
@@ -81,17 +84,12 @@ function ToolbarSearchbar (props) {
           {format(
             parse(option?.date, 'yyyy-MM-dd', new Date()),
             'dd-MM-yyyy'
-          )} |&nbsp;
-          ({option?.startHour || ''} - {option?.endHour || ''})
+          )}{' '}
+          |&nbsp; ({option?.startHour || ''} - {option?.endHour || ''})
         </Box>
       )}
-      renderInput={(params) => (
-        <TextField
-          size="small"
-          { ...params }
-          label={t('search')}
-          InputProps={{ ...params.InputProps }}
-        />
+      renderInput={params => (
+        <TextField size="small" {...params} label={t('search')} />
       )}
     />
   )
@@ -99,11 +97,7 @@ function ToolbarSearchbar (props) {
 
 ToolbarSearchbar.propTypes = {
   events: PropTypes.array,
-  onInputChange: PropTypes.func,
-}
-
-ToolbarSearchbar.defaultProps = {
-
+  onInputChange: PropTypes.func
 }
 
 export default ToolbarSearchbar

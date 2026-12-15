@@ -15,9 +15,9 @@ import { format } from 'date-fns'
 import PropTypes from 'prop-types'
 import { isSameMonth } from 'date-fns'
 import EventItem from "./EventItem.jsx"
-import { useTranslation } from "react-i18next"
 import { useTheme, styled, alpha } from '@mui/material/styles'
 import EventNoteRoundedIcon from '@mui/icons-material/EventNoteRounded'
+import { useTranslator } from "../locales/i18n.js"
 
 const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -71,7 +71,7 @@ function MonthModeView (props) {
 
   const theme = useTheme()
 
-  const { t } = useTranslation(['common'])
+  const t = useTranslator()
 
   const [state, setState] = useState({})
 
@@ -471,12 +471,6 @@ MonthModeView.propTypes = {
   legacyStyle: PropTypes.bool,
   searchResult: PropTypes.object,
   onEventsChange: PropTypes.func
-}
-
-MonthModeView.defaultProps = {
-  columns: [],
-  rows: [],
-  PaperProps: {},
 }
 
 export default MonthModeView

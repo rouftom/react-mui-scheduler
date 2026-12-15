@@ -67,7 +67,7 @@ function WeekModeView (props) {
     options,
     columns,
     rows,
-    PaperProps,
+    PaperProps = {},
     searchResult,
     onTaskClick,
     onCellClick,
@@ -321,10 +321,6 @@ WeekModeView.propTypes = {
   onTaskClick: PropTypes.func.isRequired,
   onCellClick: PropTypes.func.isRequired,
   onEventsChange: PropTypes.func.isRequired
-}
-
-WeekModeView.defaultProps = {
-  PaperProps: {}
 }
 
 export default WeekModeView

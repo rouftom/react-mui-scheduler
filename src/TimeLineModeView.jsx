@@ -2,13 +2,14 @@ import React, {useContext} from 'react'
 import PropTypes from 'prop-types'
 import { styled } from '@mui/material/styles'
 import {Typography} from "@mui/material"
-import Timeline from '@mui/lab/Timeline'
-import TimelineItem from '@mui/lab/TimelineItem'
-import TimelineSeparator from '@mui/lab/TimelineSeparator'
-import TimelineConnector from '@mui/lab/TimelineConnector'
-import TimelineContent from '@mui/lab/TimelineContent'
-import TimelineOppositeContent from '@mui/lab/TimelineOppositeContent'
-import TimelineDot from '@mui/lab/TimelineDot'
+import Timeline, {
+  TimelineItem,
+  TimelineSeparator,
+  TimelineConnector,
+  TimelineContent,
+  TimelineOppositeContent,
+  TimelineDot
+} from './Timeline.jsx'
 import ScheduleIcon from '@mui/icons-material/Schedule'
 import { format, parse } from 'date-fns'
 import DateFnsLocaleContext from "../locales/dateFnsContext"
@@ -36,7 +37,6 @@ function TimeLineModeView (props) {
   const {
     options,
     rows,
-    PaperProps,
     searchResult,
     onTaskClick,
   } = props
@@ -133,10 +133,6 @@ TimeLineModeView.propTypes = {
   onTaskClick: PropTypes.func.isRequired,
   onCellClick: PropTypes.func.isRequired,
   onEventsChange: PropTypes.func.isRequired
-}
-
-TimeLineModeView.defaultProps = {
-  PaperProps: {}
 }
 
 export default TimeLineModeView

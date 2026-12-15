@@ -1,9 +1,6 @@
-import React, { useState, useEffect, useReducer } from 'react'
+import React, { useState, useEffect, useMemo, useReducer } from 'react'
 import PropTypes from "prop-types"
-import i18n from '../locales/locale'
-import { useTranslation } from 'react-i18next'
-import { useTheme } from "@mui/material/styles"
-import {Grid, Paper, Fade, Zoom, Slide, Box} from "@mui/material"
+import { Paper, Fade, Zoom, Slide, Box } from "@mui/material"
 import {
   format, 
   getDaysInMonth, 
@@ -23,6 +20,7 @@ import WeekModeView from "./WeekModeView.jsx"
 import DayModeView from "./DayModeView.jsx"
 import TimeLineModeView from "./TimeLineModeView.jsx"
 import DateFnsLocaleContext from '../locales/dateFnsContext'
+import { createTranslator, TranslatorContext } from '../locales/i18n.js'
 import {ar, de, enAU, es, fr, ja, ko, ru, zhCN} from "date-fns/locale"
 
 
@@ -34,24 +32,24 @@ import {ar, de, enAU, es, fr, ja, ko, ru, zhCN} from "date-fns/locale"
  */
 function Scheduler(props) {
   const {
-    events,
-    locale,
-    options,
-    PaperProps,
-    AlertProps,
+    events = [],
+    locale = 'en',
+    messages,
+    options = {},
+    PaperProps = {},
+    AlertProps = {},
     onCellClick,
-    legacyStyle,
+    legacyStyle = false,
     onTaskClick,
-    toolbarProps,
+    toolbarProps = {},
     onSearchResult,
     onEventsChange,
-    preventDefaultOnSearch,
+    preventDefaultOnSearch = false,
     onAlertCloseButtonClicked
   } = props
   const today = new Date()
 
-  const theme = useTheme()
-  const { t, i18n } = useTranslation(['common'])
+  const t = useMemo(() => createTranslator(locale, messages), [locale, messages])
 
   const weeks = [
     t('mon'), t('tue'), t('wed'),
@@ -418,11 +416,11 @@ function Scheduler(props) {
     if (!preventDefaultOnSearch) {
       setSearchResult(item)
     }
-    onSearchResult(item)
+    onSearchResult?.(item)
   }
   
   const handleEventsChange = async (item) => {
-    onEventsChange(item)
+    onEventsChange?.(item)
     let eventIndex = events.findIndex(e => e.id === item?.id)
     if (eventIndex !== -1) {
       let oldObject = Object.assign({}, events[eventIndex])
@@ -479,27 +477,23 @@ function Scheduler(props) {
     selectedDay, 
     selectedDate,
     dateFnsLocale,
-    i18n.language,
+    messages,
     startWeekOn
   ])
 
   useEffect(() => {
-    if (locale !== i18n.language) { //localStorage.getItem('i18nextLng')
-      localStorage.setItem('i18nextLng', locale.toLowerCase())
-      i18n.changeLanguage(locale.toLowerCase())
-      updateWeekDays()
-    }
-  }, [locale])
+    updateWeekDays()
+  }, [locale, messages])
 
   useEffect(() => {
-    if (options?.defaultMode !== mode) {
-      setMode(options?.defaultMode)
+    if (options?.defaultMode && options.defaultMode !== mode) {
+      setMode(options.defaultMode)
     }
   }, [options?.defaultMode])
 
   useEffect(() => {
-    if (options?.startWeekOn !== startWeekOn) {
-      setStartWeekOn(options?.startWeekOn)
+    if (options?.startWeekOn && options.startWeekOn !== startWeekOn) {
+      setStartWeekOn(options.startWeekOn)
     }
     updateWeekDays()
   }, [options?.startWeekOn])
@@ -511,6 +505,7 @@ function Scheduler(props) {
         variant="outlined"
         sx={{ p: 0, ...PaperProps }}
       >
+        <TranslatorContext.Provider value={t}>
         <DateFnsLocaleContext.Provider value={dateFnsLocale}>
           <SchedulerToolbar
             today={today}
@@ -605,6 +600,7 @@ function Scheduler(props) {
             </Box>
           </TransitionMode>}
         </DateFnsLocaleContext.Provider>
+        </TranslatorContext.Provider>
       </Paper>
     </Box>
   )
@@ -612,6 +608,8 @@ function Scheduler(props) {
 
 Scheduler.propTypes = {
   events: PropTypes.array,
+  locale: PropTypes.string,
+  messages: PropTypes.object,
   options: PropTypes.object,
   AlertProps: PropTypes.object,
   PaperProps: PropTypes.object,
@@ -621,14 +619,6 @@ Scheduler.propTypes = {
   onTaskClick: PropTypes.func,
   preventDefaultOnSearch: PropTypes.bool,
   onAlertCloseButtonClicked: PropTypes.func,
-}
-
-Scheduler.defaultProps = {
-  locale: 'en',
-  AlertProps: {},
-  PaperProps: {},
-  legacyStyle: false,
-  preventDefaultOnSearch: false
 }
 
 export default Scheduler
