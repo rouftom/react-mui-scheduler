@@ -285,7 +285,6 @@ function MonthModeView (props) {
                     entry.target.style.width = width
                   }
 
-                  console.log(dividedHeight, (parentBoundingRect.height * (dividedHeight+1))+'px', entry.target.style.height, height)
                   if (dividedHeight > 0 && (parentBoundingRect.height * (dividedHeight+1))+'px' > height) {
                     entry.target.style.height = height
 
@@ -295,18 +294,7 @@ function MonthModeView (props) {
                     }, 500)
                   }
 
-                } else {
-
-                  // ...but old versions of Firefox treat it as a single item
-                  console.log('contentBoxSize')
-                  console.log(entry.contentBoxSize)
-
                 }
-
-              } else {
-
-                console.log('contentRect')
-                console.log(entry.contentRect)
 
               }
 
@@ -356,7 +344,7 @@ function MonthModeView (props) {
         }, 0)
 
       } else {
-        console.log('Resize observer not supported!');
+        console.warn('ResizeObserver is not supported by this browser.')
       }
 
       setState({ ...state, handlerRegistrated: true })
