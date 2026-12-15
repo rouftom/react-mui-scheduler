@@ -3,7 +3,7 @@
 <!-- ![month-mode-preview.png](https://user-images.githubusercontent.com/12144793/166131609-62c6fa1d-c8fc-4147-8adc-78260836b94b.gif "Month mode preview") -->
 
 <h1 style="text-align: center;">📅 React Material Scheduler</h1>
-<p style="text-align: center;">developed with <a target="_blank" href="https://mui.com">@mui v5</a> </p>
+<p style="text-align: center;">developed with <a target="_blank" href="https://mui.com">@mui v9</a> </p>
 
 <p style="text-align: center;">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue.svg">
@@ -14,7 +14,7 @@
 
 ---
 
-React mui scheduler is a React component based on @mui v5 that allows you to manage data in a calendar.
+React mui scheduler is a React component based on @mui v9 (React 18/19) that allows you to manage data in a calendar.
 <p><a href="https://rouftom.github.io/react-mui-scheduler-demo/" target="_blank">Demo here</a></p>
 
 ## 🚀 Installation
