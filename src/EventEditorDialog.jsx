@@ -52,9 +52,9 @@ const emptyFields = (date = new Date()) => ({
 /**
  * Champs du formulaire à partir d'un événement de la lib.
  *
- * `date` reste la date de début (modèle v2), `endDate` porte la fin quand la
- * tâche s'étale sur plusieurs jours ; `start`/`end` en `Date` gagnent sur les
- * libellés d'heure. Une tâche d'un seul jour garde la même date des deux côtés.
+ * `date` reste la date de début, `endDate` porte la fin quand la tâche s'étale
+ * sur plusieurs jours ; `start`/`end` en `Date` gagnent sur les libellés
+ * d'heure. Une tâche d'un seul jour garde la même date des deux côtés.
  */
 const fieldsFromEvent = event => {
   if (!event) return emptyFields()
@@ -320,7 +320,7 @@ export default function EventEditorDialog({
             {fields.startDate && fields.endDate ? (
               <Typography variant="caption" color="text.secondary">
                 {formatLongDate(fields.startDate, locale)} ·{' '}
-                {formatHourInput(fields.startTime)} –{' '}
+                {formatHourInput(fields.startTime)} -{' '}
                 {formatLongDate(fields.endDate, locale)} ·{' '}
                 {formatHourInput(fields.endTime)}
               </Typography>

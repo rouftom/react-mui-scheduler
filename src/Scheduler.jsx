@@ -27,9 +27,9 @@ import {ar, de, enAU, es, fr, ja, ko, ru, zhCN} from "date-fns/locale"
 /**
  * Bornes réelles d'un événement.
  *
- * Le modèle v2 ne porte qu'une `date` et deux libellés d'heure ; une tâche qui
- * s'étale sur plusieurs jours ajoute `endDate`. Les événements `start`/`end`
- * en `Date` (déjà parsés par l'éditeur) gagnent sur ces champs.
+ * Une tâche porte une `date` et deux libellés d'heure ; une tâche qui s'étale
+ * sur plusieurs jours ajoute `endDate`. Les événements `start`/`end` en `Date`
+ * (déjà parsés par l'éditeur) gagnent sur ces champs.
  */
 const eventSpan = event => {
   const rawStart = (
@@ -107,8 +107,8 @@ const eventBounds = event => {
 /**
  * Portion d'un événement qui tombe sur un jour donné.
  *
- * `start` est l'heure de départ dans la journée — minuit pour les jours de
- * continuation — et `continuation` distingue ces jours-là, que les vues
+ * `start` est l'heure de départ dans la journée - minuit pour les jours de
+ * continuation - et `continuation` distingue ces jours-là, que les vues
  * horaires affichent sans permettre le glisser-déposer.
  */
 const eventDayPart = (event, day) => {

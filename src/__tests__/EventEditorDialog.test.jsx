@@ -27,7 +27,7 @@ const renderDialog = (props = {}) =>
     </ThemeProvider>
   )
 
-describe('EventEditorDialog — helpers', () => {
+describe('EventEditorDialog - helpers', () => {
   test('toDateInput accepte une Date et une chaîne', () => {
     expect(toDateInput(new Date(2026, 11, 16))).toBe('2026-12-16')
     expect(toDateInput('2026-12-16T09:00:00')).toBe('2026-12-16')
@@ -58,7 +58,7 @@ describe('EventEditorDialog — helpers', () => {
   })
 })
 
-describe('EventEditorDialog — formulaire', () => {
+describe('EventEditorDialog - formulaire', () => {
   test('refuse un titre vide', () => {
     renderDialog()
 
