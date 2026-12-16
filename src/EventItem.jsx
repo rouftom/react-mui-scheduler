@@ -32,6 +32,7 @@ function EventItem(props) {
     boxSx,
     elevation,
     isMonthMode,
+    draggable = true,
     onClick,
     onDragStart
   } = props
@@ -41,7 +42,7 @@ function EventItem(props) {
   return (
     <Paper
       sx={sx}
-      draggable
+      draggable={draggable}
       onClick={onClick}
       onDragStart={onDragStart}
       elevation={elevation || 0}
@@ -54,7 +55,8 @@ function EventItem(props) {
           {event?.startHour} - {event?.endHour}
         </Typography>*/}
         <Typography variant="body2" sx={{fontSize: 11, minWidth: 0, flex: 1}} noWrap>
-          {event?.label}
+          {/* Jour de continuation : la tâche a commencé avant cette date. */}
+          {event?.continuation ? `↳ ${event?.label}` : event?.label}
         </Typography>
         {attendees.length > 0 && (
           <AvatarGroup
@@ -96,6 +98,7 @@ EventItem.propTypes = {
     PropTypes.number
   ]),
   isMonthMode: PropTypes.bool,
+  draggable: PropTypes.bool,
   onClick: PropTypes.func,
   handleTaskClick: PropTypes.func,
   onCellDragStart: PropTypes.func

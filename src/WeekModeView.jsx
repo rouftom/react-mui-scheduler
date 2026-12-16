@@ -6,9 +6,12 @@ import {
   TableContainer, TableHead, TableRow, tableCellClasses,
 } from "@mui/material"
 import { 
-  format, parse, add, differenceInMinutes, isValid 
+  format, add, parse, differenceInMinutes, differenceInCalendarDays 
 } from 'date-fns'
 import EventItem from "./EventItem.jsx"
+import {
+  formatHourInput, parseDateTimeInput, parseHourInput, shiftDateInput, toDateInput
+} from './hours.js'
 
 const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -106,7 +109,6 @@ function WeekModeView (props) {
     let day = rowsData[transfertTarget.rowIndex]?.days[transfertTarget.dayIndex]
     
     if (day) {
-      let hourRegExp = /[0-9]{2}:[0-9]{2}/
       let foundEventIndex = day.data.findIndex(e =>
         e.id === transfert.item.id &&
         e.startHour === transfert.item.startHour &&
@@ -119,36 +121,36 @@ function WeekModeView (props) {
   
       // Event cell item to transfert
       let prevEventCell = rowsData[transfert.rowIndex].days[transfert.dayIndex]
-      // Timeline label (00:00 am, 01:00 am, etc.)
-      let label = transfertTarget.rowLabel?.toUpperCase()
-      let hourLabel = hourRegExp.exec(label)[0]
-      // Event's end hour
-      let endHour =  hourRegExp.exec(transfert.item.endHour)[0]
-      let endHourDate = parse(endHour, 'HH:mm', day.date)
-      // Event start hour
-      let startHour =  hourRegExp.exec(transfert.item.startHour)[0]
-      let startHourDate = parse(startHour, 'HH:mm', day.date)
-      // Minutes difference between end and start event hours
-      let minutesDiff = differenceInMinutes(endHourDate, startHourDate)
-      // New event end hour according to it new cell
-      let newEndHour = add(
-        parse(hourLabel, 'HH:mm', day.date), {minutes: minutesDiff}
+      // Libellé de la ligne d'arrivée (`12:00 AM`, `01:00 PM`, etc.)
+      let label = transfertTarget.rowLabel
+      const dayKey = format(day.date, 'yyyy-MM-dd')
+      const dropDate = parseDateTimeInput(dayKey, parseHourInput(label))
+      const eventStart = parseDateTimeInput(dayKey, parseHourInput(transfert.item.startHour))
+      const eventEnd = parseDateTimeInput(dayKey, parseHourInput(transfert.item.endHour))
+      // Durée conservée : la tâche glissée garde sa longueur d'origine.
+      const minutesDiff = differenceInMinutes(eventEnd, eventStart)
+      // Une fin annoncée avant le début se termine le lendemain.
+      const duration = (
+        Number.isFinite(minutesDiff)
+          ? (minutesDiff < 0 ? minutesDiff + 24 * 60 : minutesDiff)
+          : 60
       )
-  
-      if (!isValid(startHourDate)) {
-        startHourDate = day.date
-        minutesDiff = differenceInMinutes(endHourDate, startHourDate)
-        newEndHour = add(
-          parse(hourLabel, 'HH:mm', day.date), {minutes: minutesDiff}
-        )
-      }
+      const newEndHour = add(dropDate, {minutes: duration})
       
+      // Tâche multi-jours : la fin se décale des mêmes jours que le début,
+      // sinon la tâche se replierait sur son nouveau jour de départ.
+      const startKey = toDateInput(transfert.item.date)
+      const dayDelta = differenceInCalendarDays(
+        day.date,
+        parse(startKey, 'yyyy-MM-dd', new Date())
+      )
+      if (dayDelta && transfert.item.endDate) {
+        transfert.item.endDate = shiftDateInput(transfert.item.endDate, dayDelta)
+      }
+
       prevEventCell?.data?.splice(transfert.item.itemIndex, 1)
       transfert.item.startHour = label
-      transfert.item.endHour = format(
-        newEndHour,
-        'HH:mm aaa'
-      )
+      transfert.item.endHour = formatHourInput(newEndHour)
       transfert.item.date = format(
         day.date,
         'yyyy-MM-dd'
@@ -177,6 +179,8 @@ function WeekModeView (props) {
    */
   const renderTask = (tasks, rowLabel, rowIndex, dayIndex) => {
     return tasks?.map((task, itemIndex) => {
+      // Un jour de continuation n'a pas d'heure de départ propre : le
+      // glisser-déposer reste sur le premier jour de la tâche.
       let condition = (
         searchResult ?
         (
@@ -189,6 +193,7 @@ function WeekModeView (props) {
         <EventItem
           event={task}
           elevation={0}
+          draggable={!task?.continuation}
           boxSx={{px: 0.3}}
           onClick={e => handleTaskClick(e, task)}
           key={`item_id-${itemIndex}_r-${rowIndex}_d-${dayIndex}`}

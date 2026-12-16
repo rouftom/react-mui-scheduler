@@ -1,4 +1,4 @@
-import { format, isValid, parse } from 'date-fns'
+import { add, format, isValid, parse } from 'date-fns'
 
 const pad = value => String(value).padStart(2, '0')
 
@@ -83,4 +83,13 @@ export function parseDateTimeInput(dateValue, timeValue) {
     parsed.getMinutes() !== minutes
 
   return overflow ? null : parsed
+}
+
+/** Décale une date `yyyy-MM-dd` de `days` jours, sans changer l'heure. */
+export function shiftDateInput(value, days) {
+  const parsed = parseDateTimeInput(value, '00:00')
+
+  if (!parsed || !days) return value
+
+  return format(add(parsed, { days }), 'yyyy-MM-dd')
 }

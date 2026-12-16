@@ -11,8 +11,7 @@ import {
   add, 
   startOfDay, 
   startOfWeek, 
-  getWeeksInMonth, 
-  isSameDay
+  getWeeksInMonth
 } from 'date-fns'
 import SchedulerToolbar from "./Toolbar.jsx"
 import MonthModeView from "./MonthModeView.jsx"
@@ -20,6 +19,7 @@ import WeekModeView from "./WeekModeView.jsx"
 import DayModeView from "./DayModeView.jsx"
 import TimeLineModeView from "./TimeLineModeView.jsx"
 import DateFnsLocaleContext from '../locales/dateFnsContext'
+import { formatHourInput } from './hours.js'
 import { createTranslator, TranslatorContext } from '../locales/i18n.js'
 import {ar, de, enAU, es, fr, ja, ko, ru, zhCN} from "date-fns/locale"
 
@@ -53,6 +53,78 @@ const eventSpan = event => {
       : rawStart
   )
   return { start: rawStart, end }
+}
+
+/**
+ * Heure `hh:mm AM/PM` (ou `HH:mm`) posée sur le jour donné.
+ *
+ * Renvoie `null` quand la valeur est absente ou hors bornes : l'événement reste
+ * alors placé à minuit, comme avant.
+ */
+const eventHourOn = (value, day) => {
+  if (typeof value !== 'string') return null
+
+  const match = value.match(/(\d{1,2}):(\d{2})\s*([AP]M)?/i)
+  if (!match) return null
+
+  let hours = Number(match[1])
+  const minutes = Number(match[2])
+  const meridiem = match[3] ? match[3].toUpperCase() : null
+
+  if (meridiem === 'PM' && hours < 12) hours += 12
+  if (meridiem === 'AM' && hours === 12) hours = 0
+  if (hours > 23 || minutes > 59) return null
+
+  const date = new Date(day)
+  date.setHours(hours, minutes, 0, 0)
+  return date
+}
+
+/**
+ * Bornes datées d'un événement, heures comprises.
+ *
+ * La tâche qui annonce une fin avant son début sans date de fin explicite
+ * (22:00 → 02:00) se termine le lendemain.
+ */
+const eventBounds = event => {
+  const span = eventSpan(event)
+  if (!span) return null
+
+  const start = eventHourOn(event?.startHour, span.start) || span.start
+  let end = eventHourOn(event?.endHour, span.end) || span.end
+
+  if (end < start) {
+    end = (
+      startOfDay(span.end).getTime() === startOfDay(span.start).getTime()
+        ? add(end, { days: 1 })
+        : start
+    )
+  }
+
+  return { start, end }
+}
+
+/**
+ * Portion d'un événement qui tombe sur un jour donné.
+ *
+ * `start` est l'heure de départ dans la journée — minuit pour les jours de
+ * continuation — et `continuation` distingue ces jours-là, que les vues
+ * horaires affichent sans permettre le glisser-déposer.
+ */
+const eventDayPart = (event, day) => {
+  const bounds = eventBounds(event)
+  if (!bounds) return null
+
+  const target = startOfDay(day)
+  if (startOfDay(bounds.start) > target || target > startOfDay(bounds.end)) {
+    return null
+  }
+
+  const startsToday = startOfDay(bounds.start).getTime() === target.getTime()
+  return {
+    start: startsToday ? bounds.start : target,
+    continuation: !startsToday
+  }
 }
 
 /** Vrai quand l'événement couvre la journée, début et fin compris. */
@@ -312,13 +384,14 @@ function Scheduler(props) {
   }
   
   const getWeekRows = () => {
-    const HOURS = 24 //* 2
+    // Une ligne par demi-heure, sur les 24 heures.
+    const HOURS = 24 * 2
     let data = []
     let dayStartHour = startOfDay(selectedDay)
     
     for (let i = 0; i <= HOURS; i++) {
       let id = `line_${i}`
-      let label = format(dayStartHour, 'HH:mm aaa')
+      let label = formatHourInput(dayStartHour)
       
       //TODO Add everyday event capability
       //if (i === 0) {
@@ -331,15 +404,22 @@ function Scheduler(props) {
         //Start processing bloc
         let obj = { id: id, label: label, days: [] }
         let columns = getWeekHeader()
-        // eslint-disable-next-line
-        columns.map((column, index) => {
-          let data = events.filter((event) => {
-            let eventDate = parse(event?.date, 'yyyy-MM-dd', new Date())
-            return (
-              isSameDay(column?.date, eventDate) &&
-              event?.startHour?.toUpperCase() === label?.toUpperCase()
-            )
-          })
+        // La tâche apparaît dans la ligne de 30 minutes qui contient son
+        // départ, et sur chaque jour qu'elle couvre (minuit pour la suite).
+        // L'heure de la ligne est la même pour toutes les colonnes : on
+        // compare les minutes de la journée, pas des dates.
+        const rowStart = dayStartHour.getHours() * 60 + dayStartHour.getMinutes()
+        const rowEnd = rowStart + 30
+        columns.forEach((column, index) => {
+          let data = events.reduce((acc, event) => {
+            const part = eventDayPart(event, column?.date)
+            if (!part) return acc
+            const start =
+              part.start.getHours() * 60 + part.start.getMinutes()
+            if (start < rowStart || start >= rowEnd) return acc
+            acc.push(part.continuation ? { ...event, continuation: true } : event)
+            return acc
+          }, [])
           obj.days.push({
             id: `column-${index}_m-${column.month}_d-${column.day}_${id}`,
             date: column?.date,
@@ -365,25 +445,30 @@ function Scheduler(props) {
   }])
   
   const getDayRows = () => {
-    const HOURS = 24
+    // Une ligne par demi-heure, sur les 24 heures.
+    const HOURS = 24 * 2
     let data = []
     let dayStartHour = startOfDay(selectedDay)
     
     for (let i = 0; i <= HOURS; i++) {
       let id = `line_${i}`
-      let label = format(dayStartHour, 'HH:mm aaa')
+      let label = formatHourInput(dayStartHour)
       
       if (i > 0) {
         let obj = { id: id, label: label, days: [] }
         let columns = getDayHeader()
         let column = columns[0]
-        let matchedEvents = events.filter((event) => {
-          let eventDate = parse(event?.date, 'yyyy-MM-dd', new Date())
-          return (
-            isSameDay(column?.date, eventDate) &&
-            event?.startHour?.toUpperCase() === label?.toUpperCase()
-          )
-        })
+        // Même règle que la vue semaine, sur une seule colonne.
+        const rowStart = dayStartHour.getHours() * 60 + dayStartHour.getMinutes()
+        const rowEnd = rowStart + 30
+        let matchedEvents = events.reduce((acc, event) => {
+          const part = eventDayPart(event, column?.date)
+          if (!part) return acc
+          const start = part.start.getHours() * 60 + part.start.getMinutes()
+          if (start < rowStart || start >= rowEnd) return acc
+          acc.push(part.continuation ? { ...event, continuation: true } : event)
+          return acc
+        }, [])
         obj.days.push({
           id: `column-_m-${column?.month}_d-${column?.day}_${id}`,
           date: column?.date,

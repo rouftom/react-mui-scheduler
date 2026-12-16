@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, mock, test } from 'bun:test'
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
+import { addDays, format, startOfWeek } from 'date-fns'
 
 import Scheduler from '../index.js'
 
@@ -52,6 +53,111 @@ describe('Scheduler (MUI v9)', () => {
     renderScheduler({ locale: 'en', messages: { month: 'Période' } })
 
     expect(screen.getByText('Période')).toBeDefined()
+  })
+
+  test('affiche une tâche multi-jours sur chaque jour de la semaine', () => {
+    // Le scheduler affiche les semaines à partir du lundi.
+    const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 })
+
+    renderScheduler({
+      events: [
+        {
+          ...events[0],
+          date: format(weekStart, 'yyyy-MM-dd'),
+          endDate: format(addDays(weekStart, 8), 'yyyy-MM-dd'),
+          startHour: '08:00 AM',
+          endHour: '09:00 AM'
+        }
+      ],
+      options: { defaultMode: 'week' }
+    })
+
+    // Les sept colonnes de la semaine sont couvertes, quel que soit le
+    // premier jour de semaine configuré.
+    expect(screen.getAllByText('Consultation')).toHaveLength(1)
+    expect(screen.getAllByText('↳ Consultation')).toHaveLength(6)
+
+    // La grille horaire couvre 24 h, en libellés 12 h.
+    expect(screen.getByText('12:00 AM')).toBeDefined()
+    expect(screen.getByText('01:00 PM')).toBeDefined()
+    expect(screen.getByText('11:30 PM')).toBeDefined()
+  })
+
+  test('glisse une tâche multi-jours en gardant sa durée en jours', () => {
+    const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 })
+    const onEventsChange = mock(() => {})
+
+    const { container } = renderScheduler({
+      events: [
+        {
+          ...events[0],
+          date: format(weekStart, 'yyyy-MM-dd'),
+          endDate: format(addDays(weekStart, 2), 'yyyy-MM-dd'),
+          startHour: '10:00 AM',
+          endHour: '11:00 AM'
+        }
+      ],
+      options: { defaultMode: 'week' },
+      onEventsChange
+    })
+
+    const chip = screen.getByText('Consultation').closest('.resizable-item')
+    // Ligne de midi, colonne du mardi : la tâche glisse d'un jour.
+    const row = [...container.querySelectorAll('tbody tr')].find(
+      tr => tr.children[0]?.textContent === '12:00 PM'
+    )
+    // Cellule du mardi : la première colonne porte le libellé de l'heure.
+    const target = row.children[2]
+    const dataTransfer = { setData: () => {}, getData: () => '' }
+
+    fireEvent.dragStart(chip, { dataTransfer })
+    fireEvent.dragEnter(target, { dataTransfer })
+    fireEvent.dragEnd(target, { dataTransfer })
+
+    expect(onEventsChange).toHaveBeenCalledTimes(1)
+    const moved = onEventsChange.mock.calls[0][0]
+    expect(moved.date).toBe(format(addDays(weekStart, 1), 'yyyy-MM-dd'))
+    expect(moved.endDate).toBe(format(addDays(weekStart, 3), 'yyyy-MM-dd'))
+    expect(moved.startHour).toBe('12:00 PM')
+  })
+
+  test('place une tâche de l après-midi dans sa ligne horaire', () => {
+    renderScheduler({
+      events: [
+        {
+          ...events[0],
+          date: format(new Date(), 'yyyy-MM-dd'),
+          startHour: '01:00 PM',
+          endHour: '02:00 PM'
+        }
+      ],
+      options: { defaultMode: 'week' }
+    })
+
+    expect(screen.getAllByText('Consultation')).toHaveLength(1)
+  })
+
+  test('affiche la suite d une tâche multi-jours sans glisser-déposer', () => {
+    const today = new Date()
+
+    renderScheduler({
+      events: [
+        {
+          ...events[0],
+          date: format(addDays(today, -1), 'yyyy-MM-dd'),
+          startHour: '10:00 PM',
+          endHour: '02:00 AM'
+        }
+      ],
+      options: { defaultMode: 'day' }
+    })
+
+    const chips = screen.getAllByText('↳ Consultation')
+
+    expect(chips).toHaveLength(1)
+    expect(
+      chips[0].closest('.resizable-item')?.getAttribute('draggable')
+    ).toBe('false')
   })
 
   test('affiche les événements du mois courant', () => {
