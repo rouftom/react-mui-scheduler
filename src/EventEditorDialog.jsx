@@ -267,6 +267,7 @@ export default function EventEditorDialog({
               value={fields.label}
               error={Boolean(errors.label)}
               helperText={errors.label}
+              slotProps={{ formHelperText: { role: 'alert' } }}
               onChange={changeEvent =>
                 setField('label', changeEvent.target.value)
               }
@@ -281,7 +282,10 @@ export default function EventEditorDialog({
                 value={fields.date}
                 error={Boolean(errors.date)}
                 helperText={errors.date}
-                slotProps={{ inputLabel: { shrink: true } }}
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  formHelperText: { role: 'alert' }
+                }}
                 onChange={changeEvent =>
                   setField('date', changeEvent.target.value)
                 }
@@ -305,7 +309,10 @@ export default function EventEditorDialog({
                 value={fields.endTime}
                 error={Boolean(errors.endTime)}
                 helperText={errors.endTime}
-                slotProps={{ inputLabel: { shrink: true } }}
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  formHelperText: { role: 'alert' }
+                }}
                 onChange={changeEvent =>
                   setField('endTime', changeEvent.target.value)
                 }
