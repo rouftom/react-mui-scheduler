@@ -1,7 +1,7 @@
 {
   "name": "react-mui-scheduler",
   "version": "3.1.0",
-  "description": "📅 Calendrier React pour Material UI v9 — vues mois, semaine, jour et timeline, 8 langues, sans dépendance MUI X",
+  "description": "React calendar for Material UI v9: month, week, day and timeline views, 8 locales, no MUI X dependency",
   "keywords": [
     "react",
     "material",

@@ -162,6 +162,7 @@ For more details about date formats, see [date-fns docs](https://date-fns.org/v2
 | Name                      | Type    | Default | Description                                                      | Values                                         |
 | ------------------------- | ------- | ------- | ---------------------------------------------------------------- | ---------------------------------------------- |
 | locale                    | string  | `en`    | This prop is used to set the locale of the scheduler             | `ar`, `de`, `en`, `es`, `fr`, `ja`, `ko`, `zh` |
+| messages                  | object  |         | Label overrides merged over the dictionary of `locale`           | any key of the locale files                    |
 | events                    | object  |         | This prop sets event data                                        |                                                |
 | legacyStyle               | boolean | `false` | This prop allows to use the old display style                    | `false`, `true`                                |
 | options                   | object  |         | This prop is used to set scheduler properties                    |                                                |
@@ -171,6 +172,16 @@ For more details about date formats, see [date-fns docs](https://date-fns.org/v2
 | onCellClick               | event   |         | This event is fired when a cell is clicked                       |                                                |
 | onTaskClick               | event   |         | This event is fired when a task is clicked                       |                                                |
 | onAlertCloseButtonClicked | event   |         | This event is fired when the close button of the alert component |                                                |
+
+Labels are in English by default. Override any of them without retranslating
+the rest:
+
+```jsx
+<Scheduler
+  locale="en"
+  messages={{ createEvent: 'New meeting', timeline: 'Roadmap' }}
+/>
+```
 
 ## Options
 
@@ -238,7 +249,7 @@ const [editor, setEditor] = useState(null)
   an event can start one evening and end the next morning; the dialog is
   `fullWidth` and follows `maxWidth`;
 - validation: non-empty label, real calendar date (`2026-02-31` is rejected),
-  end strictly after start — messages come from the 8 bundled locales;
+  end strictly after start - messages come from the 8 bundled locales;
 - hours accept `09:00`, `9:00 pm`, `09:00 AM` and `Date`; `onSubmit` returns the
   library display format (`hh:mm AM/PM`) and the parsed `Date`s;
 - `slots.header`, `slots.fields` and `slots.footer` replace parts of the dialog
@@ -299,26 +310,4 @@ bounds from `event.start` / `event.end` when they are `Date`s.
 
 ## License
 
-### react-mui-scheduler
-
-MIT License
-
-Copyright (c) 2022 rouftom
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+MIT (c) rouftom
