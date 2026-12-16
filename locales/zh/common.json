@@ -36,5 +36,8 @@
   "readEvents": "读取事件",
   "refresh": "刷新",
   "export": "导出",
-  "print": "打印"
+  "print": "打印",
+  "options": "选项",
+  "exportCsv": "导出 CSV",
+  "exportPdf": "导出 PDF"
 }

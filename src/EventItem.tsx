@@ -1,6 +1,8 @@
-import React from "react"
-import PropTypes from 'prop-types'
-import {Avatar, AvatarGroup, Box, Paper, Tooltip, Typography} from "@mui/material"
+import type { DragEventHandler, MouseEventHandler } from 'react'
+import type { SxProps, Theme } from '@mui/material'
+import { Avatar, AvatarGroup, Box, Paper, Tooltip, Typography } from '@mui/material'
+
+import type { EventAttendee, SchedulerEvent } from './types'
 
 const AVATAR_COLORS = [
   '#2563eb',
@@ -11,7 +13,7 @@ const AVATAR_COLORS = [
   '#16a34a'
 ]
 
-const initials = name =>
+const initials = (name?: string): string =>
   String(name || '')
     .trim()
     .split(/\s+/)
@@ -21,23 +23,34 @@ const initials = name =>
     .join('')
     .toUpperCase()
 
-const colorFor = (attendee, index) =>
+const colorFor = (attendee: EventAttendee, index: number): string =>
   attendee?.color || AVATAR_COLORS[index % AVATAR_COLORS.length]
 
-function EventItem(props) {
-  const {
-    event,
-    rowId,
-    sx,
-    boxSx,
-    elevation,
-    isMonthMode,
-    draggable = true,
-    onClick,
-    onDragStart
-  } = props
+interface EventItemProps {
+  event: SchedulerEvent
+  rowId?: string | number
+  sx?: SxProps<Theme>
+  boxSx?: SxProps<Theme>
+  elevation?: number
+  isMonthMode?: boolean
+  draggable?: boolean
+  onClick?: MouseEventHandler<HTMLElement>
+  onDragStart?: DragEventHandler<HTMLElement>
+}
 
-  const attendees = Array.isArray(event?.attendees) ? event.attendees : []
+function EventItem({
+  event,
+  rowId,
+  sx,
+  boxSx,
+  elevation,
+  draggable = true,
+  onClick,
+  onDragStart
+}: EventItemProps) {
+  const attendees: EventAttendee[] = Array.isArray(event?.attendees)
+    ? event.attendees
+    : []
 
   return (
     <Paper
@@ -89,19 +102,5 @@ function EventItem(props) {
   )
 }
 
-EventItem.propTypes = {
-  sx: PropTypes.object,
-  boxSx: PropTypes.object,
-  event: PropTypes.object.isRequired,
-  rowId: PropTypes.oneOfType([
-    PropTypes.string,
-    PropTypes.number
-  ]),
-  isMonthMode: PropTypes.bool,
-  draggable: PropTypes.bool,
-  onClick: PropTypes.func,
-  handleTaskClick: PropTypes.func,
-  onCellDragStart: PropTypes.func
-}
 
 export default EventItem

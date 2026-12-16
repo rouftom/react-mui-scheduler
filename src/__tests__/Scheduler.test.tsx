@@ -4,13 +4,14 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import { addDays, format, startOfWeek } from 'date-fns'
 
-import Scheduler from '../index.js'
+import Scheduler from '../index'
+import type { SchedulerEvent, SchedulerProps } from '../types'
 
 afterEach(cleanup)
 
 const theme = createTheme()
 
-const events = [
+const events: SchedulerEvent[] = [
   {
     id: 'event-1',
     label: 'Consultation',
@@ -23,7 +24,7 @@ const events = [
   }
 ]
 
-const renderScheduler = (props = {}) =>
+const renderScheduler = (props: Partial<SchedulerProps> = {}) =>
   render(
     <ThemeProvider theme={theme}>
       <Scheduler events={events} {...props} />
@@ -42,6 +43,7 @@ describe('Scheduler (MUI v9)', () => {
       .getAllByRole('combobox')
       .find(node => node.getAttribute('aria-haspopup') === 'listbox')
 
+    if (!select) throw new Error('selecteur de vue introuvable')
     fireEvent.mouseDown(select)
 
     expect(screen.getByRole('option', { name: 'Semaine' })).toBeDefined()
@@ -85,7 +87,7 @@ describe('Scheduler (MUI v9)', () => {
 
   test('glisse une tâche multi-jours en gardant sa durée en jours', () => {
     const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 })
-    const onEventsChange = mock(() => {})
+    const onEventsChange = mock((_event: SchedulerEvent) => {})
 
     const { container } = renderScheduler({
       events: [
@@ -101,13 +103,16 @@ describe('Scheduler (MUI v9)', () => {
       onEventsChange
     })
 
-    const chip = screen.getByText('Consultation').closest('.resizable-item')
+    const chip = screen
+      .getByText('Consultation')
+      .closest('.resizable-item') as Element
     // Ligne de midi, colonne du mardi : la tâche glisse d'un jour.
     const row = [...container.querySelectorAll('tbody tr')].find(
       tr => tr.children[0]?.textContent === '12:00 PM'
     )
+    if (!row) throw new Error('ligne horaire introuvable')
     // Cellule du mardi : la première colonne porte le libellé de l'heure.
-    const target = row.children[2]
+    const target = row.children[2] as Element
     const dataTransfer = { setData: () => {}, getData: () => '' }
 
     fireEvent.dragStart(chip, { dataTransfer })

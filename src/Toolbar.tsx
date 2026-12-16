@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useContext } from 'react'
-import PropTypes from 'prop-types'
+import { useState, useEffect, useContext } from 'react'
+import type { MouseEvent } from 'react'
 import { format, add, sub, getDaysInMonth, parse } from 'date-fns'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar'
+import type { SelectChangeEvent } from '@mui/material'
 import {
   Typography,
   Toolbar,
@@ -13,7 +14,6 @@ import {
   Collapse,
   FormControl,
   Select,
-  Divider,
   ListItemIcon,
   Menu,
   MenuItem,
@@ -25,42 +25,65 @@ import { useTheme } from '@mui/material/styles'
 import CloseIcon from '@mui/icons-material/Close'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
-//import MoreVertIcon from '@mui/icons-material/MoreVert'
+import MoreVertIcon from '@mui/icons-material/MoreVert'
 import TodayIcon from '@mui/icons-material/Today'
-import SettingsIcon from '@mui/icons-material/Settings'
 import ArchiveIcon from '@mui/icons-material/Archive'
-import AutorenewIcon from '@mui/icons-material/Autorenew'
 import LocalPrintshopIcon from '@mui/icons-material/LocalPrintshop'
-import PlayCircleOutlinedIcon from '@mui/icons-material/PlayCircleOutlined'
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth'
 import ViewWeekIcon from '@mui/icons-material/ViewWeek'
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday'
 import ViewTimelineIcon from '@mui/icons-material/ViewTimeline'
-import ToolbarSearchbar from './ToolbarSeachBar.jsx'
+import ToolbarSearchbar from './ToolbarSeachBar'
 import DateFnsLocaleContext from '../locales/dateFnsContext'
-import { useTranslator } from '../locales/i18n.js'
+import { useTranslator } from '../locales/i18n'
+import { downloadEventsCsv, downloadEventsPdf } from './export'
+import type {
+  SchedulerAlertProps,
+  SchedulerEvent,
+  SchedulerSearchResult,
+  SchedulerToolbarProps
+} from './types'
 
-function SchedulerToolbar(props) {
-  const {
-    events,
-    today,
-    switchMode,
-    AlertProps = {},
-    toolbarProps = {},
-    onModeChange,
-    onDateChange,
-    onSearchResult,
-    onAlertCloseButtonClicked
-  } = props
+interface SchedulerToolbarComponentProps {
+  events: SchedulerEvent[]
+  today: Date
+  switchMode?: string
+  AlertProps?: SchedulerAlertProps
+  toolbarProps?: SchedulerToolbarProps
+  onModeChange?: (mode: string) => void
+  onDateChange?: (daysInMonth: number, date: Date) => void
+  onSearchResult?: (
+    result: SchedulerSearchResult | string | null | undefined
+  ) => void
+  onAlertCloseButtonClicked?: (event: MouseEvent) => void
+}
 
+type DateShift = (
+  date: Date,
+  duration: { months?: number; weeks?: number; days?: number }
+) => Date
+
+function SchedulerToolbar({
+  events,
+  today,
+  switchMode,
+  AlertProps = {},
+  toolbarProps = {},
+  onModeChange,
+  onDateChange,
+  onSearchResult,
+  onAlertCloseButtonClicked
+}: SchedulerToolbarComponentProps) {
   const theme = useTheme()
   const t = useTranslator()
 
-  const [mode, setMode] = useState(switchMode || 'month')
-  const [searchResult, setSearchResult] = useState()
-  const [anchorMenuEl, setAnchorMenuEl] = useState(null)
-  const [anchorDateEl, setAnchorDateEl] = useState(null)
-  const [selectedDate, setSelectedDate] = useState(today || new Date())
+  const [mode, setMode] = useState<string>(switchMode || 'month')
+  const [searchResult, setSearchResult] = useState<
+    SchedulerSearchResult | string | null | undefined
+  >()
+  const [anchorMenuEl, setAnchorMenuEl] = useState<HTMLElement | null>(null)
+  const [anchorDateEl, setAnchorDateEl] = useState<HTMLElement | null>(null)
+  const [selectedDate, setSelectedDate] = useState<Date>(today || new Date())
   const [daysInMonth, setDaysInMonth] = useState(getDaysInMonth(selectedDate))
 
   const openMenu = Boolean(anchorMenuEl)
@@ -99,36 +122,22 @@ function SchedulerToolbar(props) {
     edge: 'start',
     color: 'inherit',
     'aria-label': t('menu')
-  }
+  } as const
 
   const showDatePicker = toolbarProps.showDatePicker !== false
   const showSearchBar = toolbarProps.showSearchBar !== false
   const showSwitchModeButtons = toolbarProps.showSwitchModeButtons !== false
+  const showOptions = toolbarProps.showOptions !== false
 
-  const menus = [
-    {
-      label: t('readEvents'),
-      icon: <PlayCircleOutlinedIcon fontSize="small" />
-    },
-    {
-      label: t('refresh'),
-      icon: <AutorenewIcon fontSize="small" />
-    },
-    {
-      label: t('export'),
-      icon: <ArchiveIcon fontSize="small" />
-    },
-    {
-      label: t('print'),
-      icon: <LocalPrintshopIcon fontSize="small" />
-    }
-  ]
+  const handleOpenMenu = (event: MouseEvent<HTMLElement>) => {
+    setAnchorMenuEl(event.currentTarget)
+  }
 
   const handleCloseMenu = () => {
     setAnchorMenuEl(null)
   }
 
-  const handleOpenDateSelector = event => {
+  const handleOpenDateSelector = (event: MouseEvent<HTMLElement>) => {
     setAnchorDateEl(event.currentTarget)
   }
 
@@ -142,24 +151,26 @@ function SchedulerToolbar(props) {
    * @param method
    * @return void
    */
-  const handleChangeDate = method => {
+  const handleChangeDate = (method: DateShift) => {
     if (typeof method !== 'function') {
       return
     }
-    let options = { months: 1 }
+    let options: { months?: number; weeks?: number; days?: number } = {
+      months: 1
+    }
     if (isWeekMode) {
       options = { weeks: 1 }
     }
     if (isDayMode) {
       options = { days: 1 }
     }
-    let newDate = method(selectedDate, options)
+    const newDate = method(selectedDate, options)
     setDaysInMonth(getDaysInMonth(newDate))
     setSelectedDate(newDate)
   }
 
-  const handleCloseAlert = e => {
-    onAlertCloseButtonClicked && onAlertCloseButtonClicked(e)
+  const handleCloseAlert = (e: MouseEvent) => {
+    onAlertCloseButtonClicked?.(e)
   }
 
   useEffect(() => {
@@ -170,12 +181,12 @@ function SchedulerToolbar(props) {
   }, [mode])
 
   useEffect(() => {
-    onDateChange && onDateChange(daysInMonth, selectedDate)
+    onDateChange?.(daysInMonth, selectedDate)
     // eslint-disable-next-line
   }, [daysInMonth, selectedDate])
 
   useEffect(() => {
-    onSearchResult && onSearchResult(searchResult)
+    onSearchResult?.(searchResult)
     // eslint-disable-next-line
   }, [searchResult])
 
@@ -211,7 +222,7 @@ function SchedulerToolbar(props) {
                 <IconButton
                   sx={{ ml: 0, mr: -0.1 }}
                   {...commonIconButtonProps}
-                  onClick={() => handleChangeDate(sub)}
+                  onClick={() => handleChangeDate(sub as DateShift)}
                 >
                   <ChevronLeftIcon />
                 </IconButton>
@@ -232,7 +243,7 @@ function SchedulerToolbar(props) {
                 <IconButton
                   sx={{ ml: 0.2 }}
                   {...commonIconButtonProps}
-                  onClick={() => handleChangeDate(add)}
+                  onClick={() => handleChangeDate(add as DateShift)}
                 >
                   <ChevronRightIcon />
                 </IconButton>
@@ -296,8 +307,15 @@ function SchedulerToolbar(props) {
                 onInputChange={newValue => {
                   let newDate = new Date()
 
-                  if (newValue?.date) {
-                    newDate = parse(newValue.date, 'yyyy-MM-dd', today)
+                  if (
+                    newValue &&
+                    typeof newValue === 'object' &&
+                    newValue.date
+                  ) {
+                    newDate =
+                      newValue.date instanceof Date
+                        ? newValue.date
+                        : parse(newValue.date, 'yyyy-MM-dd', today)
                   }
 
                   setDaysInMonth(getDaysInMonth(newDate))
@@ -310,7 +328,7 @@ function SchedulerToolbar(props) {
               <FormControl size="small" sx={{ minWidth: 156, mr: 1.3 }}>
                 <Select
                   value={mode}
-                  onChange={event => setMode(event.target.value)}
+                  onChange={(event: SelectChangeEvent) => setMode(event.target.value)}
                   aria-label={t('viewSwitcher')}
                   renderValue={value => {
                     const option = viewOptions.find(
@@ -348,35 +366,67 @@ function SchedulerToolbar(props) {
               </FormControl>
             )}
 
-            {/*toolbarProps?.showOptions &&
-            <IconButton sx={{ ml: 1 }} onClick={handleOpenMenu}{...commonIconButtonProps}>
-              <MoreVertIcon />
-            </IconButton>*/}
+            {showOptions && (
+              <IconButton
+                sx={{ ml: 1 }}
+                onClick={handleOpenMenu}
+                aria-label={t('options')}
+                aria-haspopup="menu"
+                aria-controls="scheduler-options-menu"
+                aria-expanded={openMenu ? 'true' : undefined}
+                title={t('options')}
+                size="medium"
+                edge="start"
+                color="inherit"
+              >
+                <MoreVertIcon />
+              </IconButton>
+            )}
           </Stack>
         </Grid>
 
         <Grid size={{ xs: 12 }}>
           <Menu
-            id="menu-menu"
+            id="scheduler-options-menu"
             open={openMenu}
             anchorEl={anchorMenuEl}
             onClose={handleCloseMenu}
-            onClick={handleCloseMenu}
+            slotProps={{ list: { 'aria-label': t('options') } }}
             transformOrigin={{ horizontal: 'right', vertical: 'top' }}
             anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
           >
-            {menus.map(menu => (
-              <MenuItem key={menu.label}>
-                <ListItemIcon>{menu.icon}</ListItemIcon>
-                <Typography variant="body2">{menu.label}</Typography>
-              </MenuItem>
-            ))}
-            <Divider />
-            <MenuItem>
+            <MenuItem
+              onClick={() => {
+                downloadEventsCsv(events)
+                handleCloseMenu()
+              }}
+            >
               <ListItemIcon>
-                <SettingsIcon fontSize="small" />
+                <ArchiveIcon fontSize="small" />
               </ListItemIcon>
-              <Typography variant="body2">Settings</Typography>
+              <Typography variant="body2">{t('exportCsv')}</Typography>
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                downloadEventsPdf(events)
+                handleCloseMenu()
+              }}
+            >
+              <ListItemIcon>
+                <ArchiveIcon fontSize="small" />
+              </ListItemIcon>
+              <Typography variant="body2">{t('exportPdf')}</Typography>
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                if (typeof window !== 'undefined') window.print()
+                handleCloseMenu()
+              }}
+            >
+              <ListItemIcon>
+                <LocalPrintshopIcon fontSize="small" />
+              </ListItemIcon>
+              <Typography variant="body2">{t('print')}</Typography>
             </MenuItem>
           </Menu>
           <Collapse in={AlertProps?.open}>
@@ -403,18 +453,6 @@ function SchedulerToolbar(props) {
       </Grid>
     </Toolbar>
   )
-}
-
-SchedulerToolbar.propTypes = {
-  today: PropTypes.object.isRequired,
-  events: PropTypes.array.isRequired,
-  switchMode: PropTypes.string.isRequired,
-  AlertProps: PropTypes.object,
-  toolbarProps: PropTypes.object,
-  onDateChange: PropTypes.func.isRequired,
-  onModeChange: PropTypes.func.isRequired,
-  onSearchResult: PropTypes.func.isRequired,
-  onAlertCloseButtonClicked: PropTypes.func.isRequired
 }
 
 export default SchedulerToolbar

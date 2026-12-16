@@ -1,27 +1,35 @@
-import React, { useState, useEffect, useMemo, useReducer } from 'react'
-import PropTypes from "prop-types"
-import { Paper, Fade, Zoom, Slide, Box } from "@mui/material"
+import { useState, useEffect, useMemo, useReducer } from 'react'
+import { Paper, Fade, Zoom, Slide, Box } from '@mui/material'
 import {
-  format, 
-  getDaysInMonth, 
-  getDay, 
-  sub, 
-  startOfMonth, 
+  format,
+  getDaysInMonth,
+  getDay,
+  sub,
+  startOfMonth,
   parse,
-  add, 
-  startOfDay, 
-  startOfWeek, 
+  add,
+  startOfDay,
+  startOfWeek,
   getWeeksInMonth
 } from 'date-fns'
-import SchedulerToolbar from "./Toolbar.jsx"
-import MonthModeView from "./MonthModeView.jsx"
-import WeekModeView from "./WeekModeView.jsx"
-import DayModeView from "./DayModeView.jsx"
-import TimeLineModeView from "./TimeLineModeView.jsx"
+import type { Locale } from 'date-fns'
+import SchedulerToolbar from './Toolbar'
+import MonthModeView from './MonthModeView'
+import WeekModeView from './WeekModeView'
+import DayModeView from './DayModeView'
+import TimeLineModeView from './TimeLineModeView'
 import DateFnsLocaleContext from '../locales/dateFnsContext'
-import { formatHourInput } from './hours.js'
-import { createTranslator, TranslatorContext } from '../locales/i18n.js'
-import {ar, de, enAU, es, fr, ja, ko, ru, zhCN} from "date-fns/locale"
+import { formatHourInput } from './hours'
+import { createTranslator, TranslatorContext } from '../locales/i18n'
+import { ar, de, enAU, es, fr, ja, ko, ru, zhCN } from 'date-fns/locale'
+import type {
+  SchedulerAlertProps,
+  SchedulerColumn,
+  SchedulerEvent,
+  SchedulerProps,
+  SchedulerRow,
+  SchedulerSearchResult
+} from './types'
 
 
 /**
@@ -31,21 +39,28 @@ import {ar, de, enAU, es, fr, ja, ko, ru, zhCN} from "date-fns/locale"
  * sur plusieurs jours ajoute `endDate`. Les événements `start`/`end` en `Date`
  * (déjà parsés par l'éditeur) gagnent sur ces champs.
  */
-const eventSpan = event => {
+const eventSpan = (
+  event: SchedulerEvent | null | undefined
+): { start: Date; end: Date } | null => {
   const rawStart = (
     event?.start instanceof Date && !Number.isNaN(event.start.getTime())
       ? event.start
-      : typeof event?.date === 'string'
-        ? parse(event.date.slice(0, 10), 'yyyy-MM-dd', new Date())
-        : null
+      : event?.date instanceof Date && !Number.isNaN(event.date.getTime())
+        ? event.date
+        : typeof event?.date === 'string'
+          ? parse(event.date.slice(0, 10), 'yyyy-MM-dd', new Date())
+          : null
   )
   if (!rawStart || Number.isNaN(rawStart.getTime())) return null
   const rawEnd = (
     event?.end instanceof Date && !Number.isNaN(event.end.getTime())
       ? event.end
-      : typeof event?.endDate === 'string'
-        ? parse(event.endDate.slice(0, 10), 'yyyy-MM-dd', new Date())
-        : rawStart
+      : event?.endDate instanceof Date &&
+          !Number.isNaN(event.endDate.getTime())
+        ? event.endDate
+        : typeof event?.endDate === 'string'
+          ? parse(event.endDate.slice(0, 10), 'yyyy-MM-dd', new Date())
+          : rawStart
   )
   const end = (
     rawEnd && !Number.isNaN(rawEnd.getTime()) && rawEnd >= rawStart
@@ -61,7 +76,7 @@ const eventSpan = event => {
  * Renvoie `null` quand la valeur est absente ou hors bornes : l'événement reste
  * alors placé à minuit, comme avant.
  */
-const eventHourOn = (value, day) => {
+const eventHourOn = (value: unknown, day: Date): Date | null => {
   if (typeof value !== 'string') return null
 
   const match = value.match(/(\d{1,2}):(\d{2})\s*([AP]M)?/i)
@@ -86,7 +101,9 @@ const eventHourOn = (value, day) => {
  * La tâche qui annonce une fin avant son début sans date de fin explicite
  * (22:00 → 02:00) se termine le lendemain.
  */
-const eventBounds = event => {
+const eventBounds = (
+  event: SchedulerEvent
+): { start: Date; end: Date } | null => {
   const span = eventSpan(event)
   if (!span) return null
 
@@ -111,7 +128,10 @@ const eventBounds = event => {
  * continuation - et `continuation` distingue ces jours-là, que les vues
  * horaires affichent sans permettre le glisser-déposer.
  */
-const eventDayPart = (event, day) => {
+const eventDayPart = (
+  event: SchedulerEvent,
+  day: Date
+): { start: Date; continuation: boolean } | null => {
   const bounds = eventBounds(event)
   if (!bounds) return null
 
@@ -128,7 +148,7 @@ const eventDayPart = (event, day) => {
 }
 
 /** Vrai quand l'événement couvre la journée, début et fin compris. */
-const eventCoversDay = (event, day) => {
+const eventCoversDay = (event: SchedulerEvent, day: Date): boolean => {
   const span = eventSpan(event)
   if (!span) return false
   const target = startOfDay(day)
@@ -141,23 +161,22 @@ const eventCoversDay = (event, day) => {
  * @param props
  * @constructor
  */
-function Scheduler(props) {
-  const {
-    events = [],
-    locale = 'en',
-    messages,
-    options = {},
-    PaperProps = {},
-    AlertProps = {},
-    onCellClick,
-    legacyStyle = false,
-    onTaskClick,
-    toolbarProps = {},
-    onSearchResult,
-    onEventsChange,
-    preventDefaultOnSearch = false,
-    onAlertCloseButtonClicked
-  } = props
+function Scheduler({
+  events = [],
+  locale = 'en',
+  messages,
+  options = {},
+  PaperProps = {},
+  AlertProps = {},
+  onCellClick,
+  legacyStyle = false,
+  onTaskClick,
+  toolbarProps = {},
+  onSearchResult,
+  onEventsChange,
+  preventDefaultOnSearch = false,
+  onAlertCloseButtonClicked
+}: SchedulerProps) {
   const today = new Date()
 
   const t = useMemo(() => createTranslator(locale, messages), [locale, messages])
@@ -168,16 +187,26 @@ function Scheduler(props) {
     t('sun')
   ]
 
-  const [state, setState] = useState({})
-  const [searchResult, setSearchResult] = useState()
-  const [selectedDay, setSelectedDay] = useState(today)
-  const [AlertPropsState, setAlertPropsState] = useState(AlertProps)
-  const [mode, setMode] = useState(options?.defaultMode || 'month')
+  const [state, setState] = useState<{
+    columns?: SchedulerColumn[]
+    rows?: SchedulerRow[] | SchedulerEvent[]
+  }>({})
+  const [searchResult, setSearchResult] = useState<
+    SchedulerSearchResult | string | null | undefined
+  >()
+  const [selectedDay, setSelectedDay] = useState<Date>(today)
+  const [AlertPropsState, setAlertPropsState] =
+    useState<SchedulerAlertProps>(AlertProps)
+  const [mode, setMode] = useState<string>(options?.defaultMode || 'month')
   const [daysInMonth, setDaysInMonth] = useState(getDaysInMonth(today))
-  const [startWeekOn, setStartWeekOn] = useState(options?.startWeekOn || 'mon')
-  const [selectedDate, setSelectedDate] = useState(format(today, 'MMMM-yyyy'))
+  const [startWeekOn, setStartWeekOn] = useState<string>(
+    options?.startWeekOn || 'mon'
+  )
+  const [selectedDate, setSelectedDate] = useState<string>(
+    format(today, 'MMMM-yyyy')
+  )
 
-  const [weekDays, updateWeekDays]= useReducer((state) => {
+  const [weekDays, updateWeekDays] = useReducer((_state: string[]) => {
     if (options?.startWeekOn?.toUpperCase() === 'SUN') {
       return [
         t('sun'), t('mon'), t('tue'),
@@ -192,12 +221,14 @@ function Scheduler(props) {
   const isWeekMode = mode.toLowerCase() === 'week'
   const isMonthMode = mode.toLowerCase() === 'month'
   const isTimelineMode = mode.toLowerCase() === 'timeline'
-  const TransitionMode = (
-    options?.transitionMode === 'zoom' ? Zoom :
-      options?.transitionMode === 'fade' ? Fade : Slide
-  )
+  const TransitionMode: typeof Slide =
+    options?.transitionMode === 'zoom'
+      ? (Zoom as typeof Slide)
+      : options?.transitionMode === 'fade'
+        ? (Fade as typeof Slide)
+        : Slide
 
-  let dateFnsLocale = enAU
+  let dateFnsLocale: Locale = enAU
 
   if (locale === 'fr') { dateFnsLocale = fr }
   if (locale === 'ko') { dateFnsLocale = ko }
@@ -213,7 +244,7 @@ function Scheduler(props) {
    * @description
    * @return {{headerClassName: string, headerAlign: string, headerName: string, field: string, flex: number, editable: boolean, id: string, sortable: boolean, align: string}[]}
    */
-  const getMonthHeader = () => {
+  const getMonthHeader = (): SchedulerColumn[] => {
     //if (startWeekOn?.toUpperCase() === 'SUN') {
       //weekDays[0] = t('sun')
       //weekDays[1] = t('mon')
@@ -236,31 +267,30 @@ function Scheduler(props) {
    * @description
    * @return {[id: string,  day: number, date: date, data: array]}
    */
-  const getMonthRows = () => {
-    let rows = [], daysBefore = []
-    let iteration = getWeeksInMonth(selectedDay)
-    let startOnSunday = (
+  const getMonthRows = (): SchedulerRow[] => {
+    const rows: SchedulerRow[] = []
+    const daysBefore: SchedulerRow['days'] = []
+    const iteration = getWeeksInMonth(selectedDay)
+    const startOnSunday =
       startWeekOn?.toUpperCase() === 'SUN' &&
       t('sun').toUpperCase() === weekDays[0].toUpperCase()
-    )
-    let monthStartDate = startOfMonth(selectedDay)        // First day of month
-    let monthStartDay = getDay(monthStartDate)            // Index of the day in week
-    let dateDay = parseInt(format(monthStartDate, 'dd'))  // Month start day
+    const monthStartDate = startOfMonth(selectedDay) // First day of month
+    const monthStartDay = getDay(monthStartDate) // Index of the day in week
+    let dateDay = parseInt(format(monthStartDate, 'dd')) // Month start day
     // Condition check helper
-    const checkCondition = (v) => (
+    const checkCondition = (v: number) =>
       startOnSunday ? v <= monthStartDay : v < monthStartDay
-    )
     if (monthStartDay >= 1) {
       // Add days of precedent month
       // If Sunday is the first day of week, apply b <= monthStartDay
       // and days: (monthStartDay-b) + 1
       for (let i = 1; checkCondition(i); i++) {
-        let subDate = sub(
+        const subDate = sub(
           monthStartDate,
           {days: monthStartDay - i + (startOnSunday ? 1 : 0)}
         )
-        let day = parseInt(format(subDate, 'dd'))
-        let data = events.filter(event => eventCoversDay(event, subDate))
+        const day = parseInt(format(subDate, 'dd'))
+        const data = events.filter(event => eventCoversDay(event, subDate))
         daysBefore.push({
           id: `day_-${day}`,
           day: day,
@@ -270,9 +300,9 @@ function Scheduler(props) {
       }
     } else if (!startOnSunday) {
       for (let i = 6; i > 0; i--) {
-        let subDate = sub(monthStartDate, {days: i})
-        let day = parseInt(format(subDate, 'dd'))
-        let data = events.filter(event => eventCoversDay(event, subDate))
+        const subDate = sub(monthStartDate, {days: i})
+        const day = parseInt(format(subDate, 'dd'))
+        const data = events.filter(event => eventCoversDay(event, subDate))
         daysBefore.push({
           id: `day_-${day}`,
           day: day,
@@ -285,10 +315,10 @@ function Scheduler(props) {
     if (daysBefore.length > 0) {
       rows.push({ id: 0, days: daysBefore })
     }
-    
+
     // Add days and events data
     for (let i = 0; i < iteration; i++) {
-      let obj = []
+      const obj: NonNullable<SchedulerRow['days']> = []
       
       for (
         let j = 0;
@@ -298,12 +328,12 @@ function Scheduler(props) {
         j < (i === 0 ? 7 - daysBefore.length : 7) && (dateDay <= daysInMonth);
         j++
       ) {
-        let date = parse(
+        const date = parse(
           `${dateDay}-${selectedDate}`, 
           'dd-MMMM-yyyy', 
           new Date()
         )
-        let data = events.filter(event => eventCoversDay(event, date))
+        const data = events.filter(event => eventCoversDay(event, date))
         obj.push({
           id: `day_-${dateDay}`,
           date, 
@@ -314,7 +344,7 @@ function Scheduler(props) {
       }
       
       if (i === 0 && daysBefore.length > 0) {
-        rows[0].days = rows[0].days.concat(obj)
+        rows[0].days = (rows[0].days ?? []).concat(obj)
         continue
       }
       if (obj.length > 0) {
@@ -323,28 +353,30 @@ function Scheduler(props) {
     }
     
     // Check if last row is not fully filled
-    let lastRow = rows[iteration - 1]
-    let lastRowDaysdiff = 7 - lastRow?.days?.length
-    let lastDaysData = []
-    
-    if (lastRowDaysdiff > 0) {
-      let day = lastRow.days[lastRow?.days?.length-1]
+    const lastRow = rows[iteration - 1]
+    const lastRowDays = lastRow?.days ?? []
+    const lastRowDaysdiff = 7 - lastRowDays.length
+    const lastDaysData: NonNullable<SchedulerRow['days']> = []
+
+    if (lastRowDaysdiff > 0 && lastRowDays.length > 0) {
+      const day = lastRowDays[lastRowDays.length - 1]
       let addDate = day.date
-      for (let i = dateDay; i < (dateDay + lastRowDaysdiff); i++) {
+      for (let i = dateDay; i < dateDay + lastRowDaysdiff; i++) {
         addDate = add(addDate, { days: 1 })
-        let d = format(addDate, 'dd')
-        // eslint-disable-next-line
-        let data = events.filter(event => eventCoversDay(event, addDate))
-        lastDaysData.push({ 
-          id: `day_-${d}`, 
-          date: addDate, 
-          day: d, 
+        const d = format(addDate, 'dd')
+        const data = events.filter(event => eventCoversDay(event, addDate))
+        lastDaysData.push({
+          id: `day_-${d}`,
+          date: addDate,
+          day: d,
           data
         })
       }
-      rows[iteration-1].days = rows[iteration-1].days.concat(lastDaysData)
+      if (lastRow) {
+        lastRow.days = lastRowDays.concat(lastDaysData)
+      }
     }
-    
+
     return rows
   }
   
@@ -353,14 +385,13 @@ function Scheduler(props) {
    * @description
    * @return {{headerClassName: string, headerAlign: string, headerName: string, field: string, flex: number, editable: boolean, id: string, sortable: boolean, align: string}[]}
    */
-  const getWeekHeader = () => {
-    let data = []
-    let weekStart = startOfWeek(
-      selectedDay,
-      { weekStartsOn: startWeekOn === 'mon' ? 1 : 0 }
-      )
+  const getWeekHeader = (): SchedulerColumn[] => {
+    const data: SchedulerColumn[] = []
+    const weekStart = startOfWeek(selectedDay, {
+      weekStartsOn: startWeekOn === 'mon' ? 1 : 0
+    })
     for (let i = 0; i < 7; i++) {
-      let date = add(weekStart, {days: i})
+      const date = add(weekStart, { days: i })
       data.push({
         date: date,
         weekDay: format(
@@ -383,27 +414,27 @@ function Scheduler(props) {
     return data
   }
   
-  const getWeekRows = () => {
+  const getWeekRows = (): SchedulerRow[] => {
     // Une ligne par demi-heure, sur les 24 heures.
     const HOURS = 24 * 2
-    let data = []
+    const data: SchedulerRow[] = []
     let dayStartHour = startOfDay(selectedDay)
-    
+
     for (let i = 0; i <= HOURS; i++) {
-      let id = `line_${i}`
-      let label = formatHourInput(dayStartHour)
-      
+      const id = `line_${i}`
+      const label = formatHourInput(dayStartHour)
+
       //TODO Add everyday event capability
       //if (i === 0) {
         //id = `line_everyday`; label = 'Everyday'
       //}
       //TODO Place the processing bloc here if everyday capability is available
       // ...
-      
+
       if (i > 0) {
         //Start processing bloc
-        let obj = { id: id, label: label, days: [] }
-        let columns = getWeekHeader()
+        const days: NonNullable<SchedulerRow['days']> = []
+        const columns = getWeekHeader()
         // La tâche apparaît dans la ligne de 30 minutes qui contient son
         // départ, et sur chaque jour qu'elle couvre (minuit pour la suite).
         // L'heure de la ligne est la même pour toutes les colonnes : on
@@ -411,24 +442,27 @@ function Scheduler(props) {
         const rowStart = dayStartHour.getHours() * 60 + dayStartHour.getMinutes()
         const rowEnd = rowStart + 30
         columns.forEach((column, index) => {
-          let data = events.reduce((acc, event) => {
-            const part = eventDayPart(event, column?.date)
+          if (!column.date) return
+          const columnDate = column.date
+          const cellEvents = events.reduce<SchedulerEvent[]>((acc, event) => {
+            const part = eventDayPart(event, columnDate)
             if (!part) return acc
-            const start =
-              part.start.getHours() * 60 + part.start.getMinutes()
+            const start = part.start.getHours() * 60 + part.start.getMinutes()
             if (start < rowStart || start >= rowEnd) return acc
-            acc.push(part.continuation ? { ...event, continuation: true } : event)
+            acc.push(
+              part.continuation ? { ...event, continuation: true } : event
+            )
             return acc
           }, [])
-          obj.days.push({
+          days.push({
             id: `column-${index}_m-${column.month}_d-${column.day}_${id}`,
-            date: column?.date,
-            data: data
+            date: columnDate,
+            data: cellEvents
           })
         })
         // Label affectation
-        data.push(obj) // End processing bloc
-        dayStartHour = add(dayStartHour, {minutes: 30})
+        data.push({ id, label, days }) // End processing bloc
+        dayStartHour = add(dayStartHour, { minutes: 30 })
       }
       //if (i > 0) {
       //  dayStartHour = add(dayStartHour, {minutes: 30})
@@ -437,58 +471,61 @@ function Scheduler(props) {
     return data
   }
   
-  const getDayHeader = () => ([{
+  const getDayHeader = (): SchedulerColumn[] => ([{
     date: selectedDay,
     weekDay: format(selectedDay, 'iii', { locale: dateFnsLocale }),
     day: format(selectedDay, 'dd', { locale: dateFnsLocale }),
     month: format(selectedDay, 'MM', { locale: dateFnsLocale })
   }])
   
-  const getDayRows = () => {
+  const getDayRows = (): SchedulerRow[] => {
     // Une ligne par demi-heure, sur les 24 heures.
     const HOURS = 24 * 2
-    let data = []
+    const data: SchedulerRow[] = []
     let dayStartHour = startOfDay(selectedDay)
-    
+
     for (let i = 0; i <= HOURS; i++) {
-      let id = `line_${i}`
-      let label = formatHourInput(dayStartHour)
-      
+      const id = `line_${i}`
+      const label = formatHourInput(dayStartHour)
+
       if (i > 0) {
-        let obj = { id: id, label: label, days: [] }
-        let columns = getDayHeader()
-        let column = columns[0]
+        const column = getDayHeader()[0]
+        if (!column.date) continue
+        const columnDate = column.date
         // Même règle que la vue semaine, sur une seule colonne.
         const rowStart = dayStartHour.getHours() * 60 + dayStartHour.getMinutes()
         const rowEnd = rowStart + 30
-        let matchedEvents = events.reduce((acc, event) => {
-          const part = eventDayPart(event, column?.date)
+        const matchedEvents = events.reduce<SchedulerEvent[]>((acc, event) => {
+          const part = eventDayPart(event, columnDate)
           if (!part) return acc
           const start = part.start.getHours() * 60 + part.start.getMinutes()
           if (start < rowStart || start >= rowEnd) return acc
           acc.push(part.continuation ? { ...event, continuation: true } : event)
           return acc
         }, [])
-        obj.days.push({
-          id: `column-_m-${column?.month}_d-${column?.day}_${id}`,
-          date: column?.date,
-          data: matchedEvents
+        data.push({
+          id,
+          label,
+          days: [
+            {
+              id: `column-_m-${column.month}_d-${column.day}_${id}`,
+              date: columnDate,
+              data: matchedEvents
+            }
+          ]
         })
-        
-        data.push(obj)
-        dayStartHour = add(dayStartHour, {minutes: 30})
+        dayStartHour = add(dayStartHour, { minutes: 30 })
       }
     }
     return data
   }
-  
-  const getTimeLineRows = () => (
+
+  const getTimeLineRows = (): SchedulerEvent[] =>
     //events.filter((event) => {
-      //let eventDate = parse(event?.date, 'yyyy-MM-dd', new Date())
-      //return isSameDay(selectedDay, eventDate)
+    //let eventDate = parse(event?.date, 'yyyy-MM-dd', new Date())
+    //return isSameDay(selectedDay, eventDate)
     //})
     events
-  )
   
   /**
    * @name handleDateChange
@@ -497,7 +534,7 @@ function Scheduler(props) {
    * @param date
    * @return void
    */
-  const handleDateChange = (day, date) => {
+  const handleDateChange = (day: number, date: Date) => {
     setDaysInMonth(day)
     setSelectedDay(date)
     setSelectedDate(format(date, 'MMMM-yyyy'))
@@ -509,7 +546,7 @@ function Scheduler(props) {
    * @param newMode
    * @return void
    */
-  const handleModeChange = (newMode) => {
+  const handleModeChange = (newMode: string) => {
     setMode(newMode)
   }
   
@@ -519,18 +556,20 @@ function Scheduler(props) {
    * @param item
    * @return void
    */
-  const handleSearchResult = (item) => {
+  const handleSearchResult = (
+    item: SchedulerSearchResult | string | null | undefined
+  ) => {
     if (!preventDefaultOnSearch) {
       setSearchResult(item)
     }
     onSearchResult?.(item)
   }
   
-  const handleEventsChange = async (item) => {
+  const handleEventsChange = async (item: SchedulerEvent) => {
     onEventsChange?.(item)
-    let eventIndex = events.findIndex(e => e.id === item?.id)
+    const eventIndex = events.findIndex(e => e.id === item?.id)
     if (eventIndex !== -1) {
-      let oldObject = Object.assign({}, events[eventIndex])
+      const oldObject = Object.assign({}, events[eventIndex])
       if (AlertPropsState?.showNotification && !AlertPropsState.open) {
         setAlertPropsState({
           ...AlertPropsState,
@@ -620,7 +659,6 @@ function Scheduler(props) {
           <SchedulerToolbar
             today={today}
             events={events}
-            locale={locale}
             switchMode={mode}
             AlertProps={AlertPropsState}
             toolbarProps={toolbarProps}
@@ -637,7 +675,7 @@ function Scheduler(props) {
                 locale={locale}
                 options={options}
                 date={selectedDate}
-                rows={state?.rows}
+                rows={state?.rows as SchedulerRow[] | undefined}
                 PaperProps={PaperProps}
                 columns={state?.columns}
                 legacyStyle={legacyStyle}
@@ -658,7 +696,7 @@ function Scheduler(props) {
                 events={events}
                 options={options}
                 date={selectedDate}
-                rows={state?.rows}
+                rows={state?.rows as SchedulerRow[] | undefined}
                 PaperProps={PaperProps}
                 columns={state?.columns}
                 onTaskClick={onTaskClick}
@@ -678,7 +716,7 @@ function Scheduler(props) {
                 events={events}
                 options={options}
                 date={selectedDate}
-                rows={state?.rows}
+                rows={state?.rows as SchedulerRow[] | undefined}
                 PaperProps={PaperProps}
                 columns={state?.columns}
                 onTaskClick={onTaskClick}
@@ -698,7 +736,7 @@ function Scheduler(props) {
                 locale={locale}
                 options={options}
                 date={selectedDate}
-                rows={state?.rows}
+                rows={state?.rows as SchedulerEvent[] | undefined}
                 PaperProps={PaperProps}
                 columns={state?.columns}
                 onTaskClick={onTaskClick}
@@ -716,19 +754,5 @@ function Scheduler(props) {
   )
 }
 
-Scheduler.propTypes = {
-  events: PropTypes.array,
-  locale: PropTypes.string,
-  messages: PropTypes.object,
-  options: PropTypes.object,
-  AlertProps: PropTypes.object,
-  PaperProps: PropTypes.object,
-  toolbarProps: PropTypes.object,
-  onEventsChange: PropTypes.func,
-  onCellClick: PropTypes.func,
-  onTaskClick: PropTypes.func,
-  preventDefaultOnSearch: PropTypes.bool,
-  onAlertCloseButtonClicked: PropTypes.func,
-}
 
 export default Scheduler

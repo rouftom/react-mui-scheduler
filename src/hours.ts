@@ -1,6 +1,6 @@
 import { add, format, isValid, parse } from 'date-fns'
 
-const pad = value => String(value).padStart(2, '0')
+const pad = (value: number): string => String(value).padStart(2, '0')
 
 /**
  * `yyyy-MM-dd` en heure locale, à partir d'une `Date` ou d'une chaîne.
@@ -8,7 +8,10 @@ const pad = value => String(value).padStart(2, '0')
  * Les événements de la lib vivent parfois en `Date`, parfois en `yyyy-MM-dd` :
  * le champ `<input type="date">` n'accepte que la seconde forme.
  */
-export function toDateInput(value, fallback = new Date()) {
+export function toDateInput(
+  value?: Date | string | null,
+  fallback: Date = new Date()
+): string {
   if (value instanceof Date && isValid(value))
     return format(value, 'yyyy-MM-dd')
 
@@ -26,7 +29,10 @@ export function toDateInput(value, fallback = new Date()) {
  *
  * Accepte `09:00`, `9:00`, `09:00 AM`, `9:00 pm` et une `Date`.
  */
-export function parseHourInput(value, fallback = '09:00') {
+export function parseHourInput(
+  value?: string | Date | null,
+  fallback = '09:00'
+): string {
   if (value instanceof Date && isValid(value)) return format(value, 'HH:mm')
 
   const text = String(value ?? '').trim()
@@ -55,7 +61,7 @@ export function parseHourInput(value, fallback = '09:00') {
 }
 
 /** `HH:mm` vers `hh:mm AM/PM`, le format d'affichage de la lib. */
-export function formatHourInput(value) {
+export function formatHourInput(value?: string | Date | null): string {
   const [hoursText, minutesText] = parseHourInput(value).split(':')
   const hours = Number(hoursText)
 
@@ -63,7 +69,10 @@ export function formatHourInput(value) {
 }
 
 /** Combine `yyyy-MM-dd` et `HH:mm` en `Date` locale, sans débordement. */
-export function parseDateTimeInput(dateValue, timeValue) {
+export function parseDateTimeInput(
+  dateValue: string,
+  timeValue: string
+): Date | null {
   const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue)
   const time = /^(\d{2}):(\d{2})$/.exec(timeValue || '00:00')
 
@@ -86,7 +95,7 @@ export function parseDateTimeInput(dateValue, timeValue) {
 }
 
 /** Décale une date `yyyy-MM-dd` de `days` jours, sans changer l'heure. */
-export function shiftDateInput(value, days) {
+export function shiftDateInput(value: string, days: number): string {
   const parsed = parseDateTimeInput(value, '00:00')
 
   if (!parsed || !days) return value

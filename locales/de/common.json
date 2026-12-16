@@ -36,5 +36,8 @@
   "readEvents": "Termine lesen",
   "refresh": "Aktualisieren",
   "export": "Exportieren",
-  "print": "Drucken"
+  "print": "Drucken",
+  "options": "Optionen",
+  "exportCsv": "CSV exportieren",
+  "exportPdf": "PDF exportieren"
 }

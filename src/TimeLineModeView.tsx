@@ -1,7 +1,7 @@
-import React, {useContext} from 'react'
-import PropTypes from 'prop-types'
+import { useContext } from 'react'
+import type { MouseEvent } from 'react'
 import { styled } from '@mui/material/styles'
-import {Typography} from "@mui/material"
+import { Typography } from '@mui/material'
 import Timeline, {
   TimelineItem,
   TimelineSeparator,
@@ -9,12 +9,18 @@ import Timeline, {
   TimelineContent,
   TimelineOppositeContent,
   TimelineDot
-} from './Timeline.jsx'
+} from './Timeline'
 import ScheduleIcon from '@mui/icons-material/Schedule'
 import { format, parse } from 'date-fns'
-import DateFnsLocaleContext from "../locales/dateFnsContext"
+import DateFnsLocaleContext from '../locales/dateFnsContext'
+import type {
+  SchedulerColumn,
+  SchedulerOptions,
+  SchedulerSearchResult,
+  SchedulerEvent
+} from './types'
 
-const StyledContainer = styled(Typography)(({ theme }) => ({
+const StyledContainer = styled('div')(() => ({
   ['&::-webkit-scrollbar']: {
     width: 7,
     height: 6
@@ -33,13 +39,27 @@ const StyledContainer = styled(Typography)(({ theme }) => ({
   }
 }))
 
-function TimeLineModeView (props) {
-  const {
-    options,
-    rows,
-    searchResult,
-    onTaskClick,
-  } = props
+interface TimeLineModeViewProps {
+  events?: SchedulerEvent[]
+  locale?: string
+  options?: SchedulerOptions
+  date?: string
+  rows?: SchedulerEvent[]
+  PaperProps?: Record<string, unknown>
+  searchResult?: SchedulerSearchResult | string | null
+  onTaskClick?: (event: MouseEvent, task: SchedulerEvent) => void
+  onCellClick?: (event: MouseEvent, row: unknown, day?: unknown) => void
+  onDateChange?: (day: number, date: Date) => void
+  onEventsChange?: (event: SchedulerEvent) => void
+  columns?: SchedulerColumn[]
+}
+
+function TimeLineModeView ({
+  options,
+  rows,
+  searchResult,
+  onTaskClick
+}: TimeLineModeViewProps) {
   const dateFnsLocale = useContext(DateFnsLocaleContext)
   
   /**
@@ -49,31 +69,38 @@ function TimeLineModeView (props) {
    * @param event
    * @return void
    */
-  const handleTaskClick = (event, task) => {
+  const handleTaskClick = (
+    event: MouseEvent<HTMLElement>,
+    task: SchedulerEvent
+  ) => {
     event.preventDefault()
     event.stopPropagation()
-    onTaskClick && onTaskClick(event, task)
+    onTaskClick?.(event, task)
   }
   
-  let fileredEvents = rows?.sort((a, b) => -b?.startHour?.localeCompare(a?.startHour))
+  let fileredEvents = rows
+    ? [...rows].sort((a, b) =>
+        -(b?.startHour ?? '').localeCompare(a?.startHour ?? '')
+      )
+    : undefined
   if (searchResult) {
     fileredEvents = fileredEvents?.filter(
-      event => event?.groupLabel === searchResult?.groupLabel
+      event =>
+        typeof searchResult === 'object' &&
+        event?.groupLabel === searchResult?.groupLabel
     )
   }
   
   return (
     <StyledContainer
-      component='div'
       sx={{
         overflowY: 'auto',
         height: options?.height || 540,
         maxHeight: options?.maxHeight || 540
       }}
     >
-      <Timeline position="alternate">
-        {fileredEvents?.map((task, index) => {
-          return (
+      <Timeline>
+        {fileredEvents?.map((task, index) => (
             <TimelineItem
               key={`timeline-${index}`}
               sx={{cursor: 'pointer'}}
@@ -86,15 +113,13 @@ function TimeLineModeView (props) {
                 color="text.secondary"
               >
                 {task?.date &&
-                format(
-                  parse(
-                    task?.date,
-                    'yyyy-MM-dd',
-                    new Date()
-                  ),
-                  'PPP',
-                  { locale: dateFnsLocale }
-                )}
+                  format(
+                    task.date instanceof Date
+                      ? task.date
+                      : parse(task.date, 'yyyy-MM-dd', new Date()),
+                    'PPP',
+                    { locale: dateFnsLocale }
+                  )}
                 <br />
                 <Typography variant="caption">
                   {task?.startHour} - {task?.endHour}
@@ -114,25 +139,11 @@ function TimeLineModeView (props) {
                 <Typography>{task?.groupLabel}</Typography>
               </TimelineContent>
             </TimelineItem>
-          )
-        })}
+        ))}
       </Timeline>
     </StyledContainer>
   )
 }
 
-TimeLineModeView.propTypes = {
-  events: PropTypes.array,
-  columns: PropTypes.array,
-  rows: PropTypes.array,
-  date: PropTypes.string,
-  options: PropTypes.object,
-  PaperProps: PropTypes.object,
-  searchResult: PropTypes.object,
-  onDateChange: PropTypes.func.isRequired,
-  onTaskClick: PropTypes.func.isRequired,
-  onCellClick: PropTypes.func.isRequired,
-  onEventsChange: PropTypes.func.isRequired
-}
 
 export default TimeLineModeView

@@ -1,27 +1,40 @@
-import type { ComponentType, MouseEvent, ReactNode } from 'react'
-import type { PaperProps } from '@mui/material'
+import type { MouseEvent, ReactNode } from 'react'
+
+export interface EventAttendee {
+  name?: string
+  /** Photo (URL). Sans photo, les initiales et `color` prennent le relais. */
+  avatar?: string
+  color?: string
+}
 
 /**
  * Événement affiché par le scheduler.
  *
- * L'API v2 ne portait qu'un `date` (yyyy-MM-dd) et deux libellés d'heure
- * (`startHour` / `endHour`). Elle est conservée telle quelle ; le passage à un
- * modèle `start`/`end` réels (`Date` ou ISO) est prévu dans la gamme Tailwind.
+ * `date` est au format `yyyy-MM-dd` (éventuellement `Date` normalisée par le
+ * dialogue), `endDate` porte la fin des tâches multi-jours ; `start`/`end` en
+ * `Date` gagnent sur les libellés d'heure. Les heures sont au format
+ * `hh:mm AM/PM` (`04:00 AM`).
  */
 export interface SchedulerEvent {
   id: string | number
   label: string
-  /** Date au format `yyyy-MM-dd`. */
-  date: string
-  /** Heure de début au format `hh:mm a` (ex. `04:00 AM`). */
+  date?: string | Date
+  endDate?: string | Date
   startHour?: string
-  /** Heure de fin au format `hh:mm a` (ex. `05:00 AM`). */
   endHour?: string
+  start?: Date
+  end?: Date
   groupLabel?: string
+  description?: string
   user?: string
-  /** Couleur de fond de l'événement (CSS). */
   color?: string
   icon?: ReactNode
+  attendees?: EventAttendee[]
+  continuation?: boolean
+  /** Index interne pendant un glisser-déposer. */
+  itemIndex?: number
+  /** Jour interne du mois pendant un glisser-déposer. */
+  day?: number | string
   [key: string]: unknown
 }
 
@@ -30,7 +43,7 @@ export type SchedulerMode = 'month' | 'week' | 'day' | 'timeline'
 export interface SchedulerOptions {
   defaultMode?: SchedulerMode
   /** `mon` (défaut) ou `sun`. */
-  startWeekOn?: 'mon' | 'sun'
+  startWeekOn?: 'mon' | 'sun' | string
   transitionMode?: 'slide' | 'fade' | 'zoom'
   minWidth?: number | string
   maxWidth?: number | string
@@ -71,6 +84,59 @@ export interface SchedulerMessages {
   [key: string]: string | undefined
 }
 
+export interface SchedulerColumn {
+  id?: string
+  flex?: number
+  sortable?: boolean
+  editable?: boolean
+  align?: string
+  headerName?: string
+  headerAlign?: string
+  field?: string
+  headerClassName?: string
+  date?: Date
+  weekDay?: string
+  day?: string | number
+  month?: string
+}
+
+export interface SchedulerDay {
+  id: string
+  day?: number | string
+  date: Date
+  data: SchedulerEvent[]
+}
+
+export interface SchedulerRow {
+  id: string | number
+  label?: string
+  days?: SchedulerDay[]
+  data?: SchedulerEvent[]
+}
+
+export interface SchedulerSearchResult {
+  id?: string | number
+  label?: string
+  date?: string | Date
+  startHour?: string
+  endHour?: string
+  groupLabel?: string
+  user?: string
+  color?: string
+}
+
+export interface SchedulerCellClick {
+  (event: MouseEvent, row: unknown, day: unknown): void
+}
+
+export interface SchedulerTaskClick {
+  (event: MouseEvent, task: SchedulerEvent): void
+}
+
+export interface SchedulerEventsChange {
+  (event: SchedulerEvent): void
+}
+
 export interface SchedulerProps {
   events?: SchedulerEvent[]
   /** Code de langue embarqué : `ar`, `de`, `en`, `es`, `fr`, `ja`, `ko`, `zh`. */
@@ -78,25 +144,28 @@ export interface SchedulerProps {
   /** Surcharge des libellés de l'interface. */
   messages?: SchedulerMessages
   options?: SchedulerOptions
-  alertProps?: SchedulerAlertProps
+  AlertProps?: SchedulerAlertProps
   /** @deprecated Utiliser `sx` sur le conteneur. */
-  PaperProps?: PaperProps['sx']
+  PaperProps?: Record<string, unknown>
   toolbarProps?: SchedulerToolbarProps
   /** `true` pour le rendu historique (en-tête de tableau, icônes). */
   legacyStyle?: boolean
   preventDefaultOnSearch?: boolean
-  onCellClick?: (event: MouseEvent, row: unknown, day: unknown) => void
-  onTaskClick?: (event: MouseEvent, task: SchedulerEvent) => void
-  onEventsChange?: (event: SchedulerEvent) => void
-  onSearchResult?: (result: unknown) => void
+  onCellClick?: SchedulerCellClick
+  onTaskClick?: SchedulerTaskClick
+  onEventsChange?: SchedulerEventsChange
+  onSearchResult?: (
+    result: SchedulerSearchResult | string | null | undefined
+  ) => void
   onAlertCloseButtonClicked?: (event: MouseEvent) => void
 }
 
 /** Champs bruts du dialogue d'événement. */
 export interface EventEditorFields {
   label: string
-  date: string
+  startDate: string
   startTime: string
+  endDate: string
   endTime: string
   groupLabel: string
   description: string
@@ -104,8 +173,8 @@ export interface EventEditorFields {
 
 export interface EventEditorErrors {
   label?: string
-  date?: string
-  endTime?: string
+  startDate?: string
+  endDate?: string
 }
 
 /** Brouillon validé remonté par `onSubmit`. */
@@ -113,6 +182,8 @@ export interface EventEditorDraft {
   label: string
   /** `yyyy-MM-dd`. */
   date: string
+  /** `yyyy-MM-dd`. */
+  endDate: string
   /** `hh:mm AM/PM`, format d'affichage de la lib. */
   startHour: string
   endHour: string
@@ -131,7 +202,7 @@ export interface EventEditorContext {
   ) => void
   submit: () => void
   cancel: () => void
-  t: (key: string) => string
+  t: (key: string, values?: Record<string, string | number>) => string
   event: SchedulerEvent | null
 }
 
@@ -158,16 +229,3 @@ export interface EventEditorDialogProps {
   slots?: EventEditorSlots
   maxWidth?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 }
-
-export const EventEditorDialog: ComponentType<EventEditorDialogProps>
-export function toDateInput(value?: Date | string, fallback?: Date): string
-export function parseHourInput(value?: string | Date, fallback?: string): string
-export function formatHourInput(value?: string): string
-export function parseDateTimeInput(
-  dateValue: string,
-  timeValue: string
-): Date | null
-
-declare const Scheduler: ComponentType<SchedulerProps>
-
-export default Scheduler

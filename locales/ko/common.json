@@ -36,5 +36,8 @@
   "readEvents": "이벤트 읽기",
   "refresh": "새로 고침",
   "export": "내보내기",
-  "print": "인쇄"
+  "print": "인쇄",
+  "options": "옵션",
+  "exportCsv": "CSV 내보내기",
+  "exportPdf": "PDF 내보내기"
 }

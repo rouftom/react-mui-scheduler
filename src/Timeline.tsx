@@ -1,6 +1,6 @@
-import React from 'react'
-import PropTypes from 'prop-types'
+import type { ComponentProps } from 'react'
 import { Box, Typography, styled } from '@mui/material'
+import type { TypographyProps } from '@mui/material'
 
 /**
  * Timeline minimaliste, remplaçant `@mui/lab` (encore en beta en v9).
@@ -35,9 +35,11 @@ const Connector = styled(Box)(({ theme }) => ({
   backgroundColor: theme.palette.grey[400]
 }))
 
+type DotColor = 'inherit' | 'primary' | 'secondary' | 'grey'
+
 const Dot = styled(Box, {
   shouldForwardProp: prop => prop !== 'dotColor'
-})(({ theme, dotColor }) => ({
+})<{ dotColor?: DotColor }>(({ theme, dotColor }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -68,7 +70,9 @@ const OppositeContent = styled(Typography)(({ theme }) => ({
   margin: 'auto 0'
 }))
 
-export function Timeline({ children, sx, ...props }) {
+type BoxLikeProps = ComponentProps<typeof Box>
+
+export function Timeline({ children, sx, ...props }: BoxLikeProps) {
   return (
     <Root {...props} sx={sx}>
       {children}
@@ -76,7 +80,7 @@ export function Timeline({ children, sx, ...props }) {
   )
 }
 
-export function TimelineItem({ children, sx, ...props }) {
+export function TimelineItem({ children, sx, ...props }: BoxLikeProps) {
   return (
     <Item {...props} sx={sx}>
       {children}
@@ -84,7 +88,7 @@ export function TimelineItem({ children, sx, ...props }) {
   )
 }
 
-export function TimelineSeparator({ children, sx, ...props }) {
+export function TimelineSeparator({ children, sx, ...props }: BoxLikeProps) {
   return (
     <Separator {...props} sx={sx}>
       {children}
@@ -92,11 +96,16 @@ export function TimelineSeparator({ children, sx, ...props }) {
   )
 }
 
-export function TimelineConnector({ sx, ...props }) {
+export function TimelineConnector({ sx, ...props }: BoxLikeProps) {
   return <Connector {...props} sx={sx} />
 }
 
-export function TimelineDot({ children, color, sx, ...props }) {
+export function TimelineDot({
+  children,
+  color,
+  sx,
+  ...props
+}: BoxLikeProps & { color?: DotColor }) {
   return (
     <Dot dotColor={color} {...props} sx={sx}>
       {children}
@@ -104,43 +113,24 @@ export function TimelineDot({ children, color, sx, ...props }) {
   )
 }
 
-export function TimelineContent({ children, sx, ...props }) {
+export function TimelineContent({ children, sx, ...props }: TypographyProps) {
   return (
-    <Content component="div" {...props} sx={sx}>
+    <Content {...props} sx={sx}>
       {children}
     </Content>
   )
 }
 
-export function TimelineOppositeContent({ children, sx, ...props }) {
+export function TimelineOppositeContent({
+  children,
+  sx,
+  ...props
+}: TypographyProps) {
   return (
-    <OppositeContent component="div" {...props} sx={sx}>
+    <OppositeContent {...props} sx={sx}>
       {children}
     </OppositeContent>
   )
-}
-
-const contentPropType = PropTypes.oneOfType([
-  PropTypes.node,
-  PropTypes.arrayOf(PropTypes.node)
-])
-
-Timeline.propTypes = { children: contentPropType, sx: PropTypes.object }
-TimelineItem.propTypes = { children: contentPropType, sx: PropTypes.object }
-TimelineSeparator.propTypes = {
-  children: contentPropType,
-  sx: PropTypes.object
-}
-TimelineConnector.propTypes = { sx: PropTypes.object }
-TimelineDot.propTypes = {
-  children: contentPropType,
-  color: PropTypes.oneOf(['inherit', 'primary', 'secondary', 'grey']),
-  sx: PropTypes.object
-}
-TimelineContent.propTypes = { children: contentPropType, sx: PropTypes.object }
-TimelineOppositeContent.propTypes = {
-  children: contentPropType,
-  sx: PropTypes.object
 }
 
 export default Timeline

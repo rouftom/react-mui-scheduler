@@ -8,13 +8,17 @@ import EventEditorDialog, {
   parseDateTimeInput,
   parseHourInput,
   toDateInput
-} from '../EventEditorDialog.jsx'
+} from '../EventEditorDialog'
+import type {
+  EventEditorDialogProps,
+  EventEditorDraft
+} from '../types'
 
 afterEach(cleanup)
 
 const theme = createTheme()
 
-const renderDialog = (props = {}) =>
+const renderDialog = (props: Partial<EventEditorDialogProps> = {}) =>
   render(
     <ThemeProvider theme={theme}>
       <EventEditorDialog
@@ -72,21 +76,31 @@ describe('EventEditorDialog - formulaire', () => {
       event: {
         id: 1,
         label: 'Consultation',
-        date: new Date(2026, 11, 1),
+        date: '2026-12-01',
         startHour: '04:00 AM',
         endHour: '05:00 AM'
       }
     })
 
-    expect(screen.getByLabelText('Title').value).toBe('Consultation')
-    expect(screen.getAllByLabelText('Date')[0].value).toBe('2026-12-01')
-    expect(screen.getAllByLabelText('Date')[1].value).toBe('2026-12-01')
-    expect(screen.getAllByLabelText('Time')[0].value).toBe('04:00')
-    expect(screen.getAllByLabelText('Time')[1].value).toBe('05:00')
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe(
+      'Consultation'
+    )
+    expect(
+      (screen.getAllByLabelText('Date')[0] as HTMLInputElement).value
+    ).toBe('2026-12-01')
+    expect(
+      (screen.getAllByLabelText('Date')[1] as HTMLInputElement).value
+    ).toBe('2026-12-01')
+    expect(
+      (screen.getAllByLabelText('Time')[0] as HTMLInputElement).value
+    ).toBe('04:00')
+    expect(
+      (screen.getAllByLabelText('Time')[1] as HTMLInputElement).value
+    ).toBe('05:00')
   })
 
   test('remonte le brouillon validé au format de la lib', () => {
-    const drafts = []
+    const drafts: EventEditorDraft[] = []
 
     renderDialog({ onSubmit: draft => drafts.push(draft) })
 
@@ -117,7 +131,7 @@ describe('EventEditorDialog - formulaire', () => {
   })
 
   test('accepte une tâche qui finit le lendemain', () => {
-    const drafts = []
+    const drafts: EventEditorDraft[] = []
 
     renderDialog({ onSubmit: draft => drafts.push(draft) })
 
@@ -145,7 +159,7 @@ describe('EventEditorDialog - formulaire', () => {
   })
 
   test('refuse une fin antérieure au début', () => {
-    const drafts = []
+    const drafts: EventEditorDraft[] = []
 
     renderDialog({ onSubmit: draft => drafts.push(draft) })
 

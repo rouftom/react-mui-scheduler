@@ -1,7 +1,6 @@
-import React, {useContext, useState} from 'react'
-import PropTypes from 'prop-types'
-import { styled } from '@mui/material/styles'
-import { useTheme } from '@mui/material/styles'
+import { useState } from 'react'
+import type { DragEvent, MouseEvent } from 'react'
+import { useTheme, styled } from '@mui/material/styles'
 import {
   Paper,
   Table,
@@ -13,7 +12,7 @@ import {
   Typography,
   TableContainer,
   tableCellClasses
-} from "@mui/material"
+} from '@mui/material'
 import {
   add,
   format,
@@ -21,14 +20,28 @@ import {
   differenceInMinutes,
   differenceInCalendarDays
 } from 'date-fns'
-import EventItem from "./EventItem.jsx"
-import DateFnsLocaleContext from "../locales/dateFnsContext"
-import { useTranslator } from "../locales/i18n.js"
+import EventItem from './EventItem'
+import { useTranslator } from '../locales/i18n'
 import {
-  formatHourInput, parseDateTimeInput, parseHourInput, shiftDateInput, toDateInput
-} from './hours.js'
+  formatHourInput,
+  parseDateTimeInput,
+  parseHourInput,
+  shiftDateInput,
+  toDateInput
+} from './hours'
+import type {
+  SchedulerCellClick,
+  SchedulerColumn,
+  SchedulerDay,
+  SchedulerEvent,
+  SchedulerEventsChange,
+  SchedulerOptions,
+  SchedulerRow,
+  SchedulerSearchResult,
+  SchedulerTaskClick
+} from './types'
 
-const StyledTableCell = styled(TableCell)(({ theme }) => ({
+const StyledTableCell = styled(TableCell)(() => ({
   [`&.${tableCellClasses.head}`]: {
     paddingLeft: 4,
     paddingRight: 4,
@@ -53,13 +66,13 @@ const StyledTableCell = styled(TableCell)(({ theme }) => ({
   }
 }))
 
-const StyledTableRow = styled(TableRow)(({ theme }) => ({
+const StyledTableRow = styled(TableRow)(() => ({
   ['&:last-child td, &:last-child th']: {
     border: 0
   }
 }))
 
-const StyledTableContainer = styled(TableContainer)(({ theme }) => ({
+const StyledTableContainer = styled(TableContainer)(() => ({
   ['&::-webkit-scrollbar']: {
     width: 7,
     height: 6
@@ -76,29 +89,63 @@ const StyledTableContainer = styled(TableContainer)(({ theme }) => ({
   ['&::-webkit-scrollbar-thumb:window-inactive']: {
     background: "rgba(125, 161, 196, 0.5)"
   }
-}))
+})) as typeof TableContainer
 
-function DayModeView (props) {
-  const {
-    options,
-    columns,
-    rows,
-    PaperProps = {},
-    searchResult,
-    onTaskClick,
-    onCellClick,
-    onEventsChange
-  } = props
+interface DayModeViewProps {
+  events?: SchedulerEvent[]
+  columns?: SchedulerColumn[]
+  rows?: SchedulerRow[]
+  date?: string
+  options?: SchedulerOptions
+  PaperProps?: Record<string, unknown>
+  searchResult?: SchedulerSearchResult | string | null
+  locale?: string
+  onDateChange?: (daysInMonth: number, date: Date) => void
+  onTaskClick?: SchedulerTaskClick
+  onCellClick?: SchedulerCellClick
+  onEventsChange?: SchedulerEventsChange
+}
+
+interface DayTransfert {
+  item: SchedulerEvent & { itemIndex?: number }
+  rowLabel?: string | number
+  rowIndex: number
+  dayIndex: number
+}
+
+interface DayTransfertTarget {
+  rowLabel?: string | number
+  rowIndex: number
+  dayIndex: number
+}
+
+interface DayState {
+  columns?: SchedulerColumn[]
+  rows?: SchedulerRow[]
+  itemTransfert?: DayTransfert | null
+  transfertTarget?: DayTransfertTarget | null
+}
+
+function DayModeView ({
+  options,
+  columns,
+  rows,
+  PaperProps = {},
+  searchResult,
+  onTaskClick,
+  onCellClick,
+  onEventsChange
+}: DayModeViewProps) {
   const theme = useTheme()
   const t = useTranslator()
-  const [state, setState] = useState({columns, rows})
+  const [state, setState] = useState<DayState>({ columns, rows })
   
   /**
    * @name onCellDragOver
    * @param e
    * @return void
    */
-  const onCellDragOver = (e) => {
+  const onCellDragOver = (e: DragEvent<HTMLElement>) => {
     e.preventDefault()
   }
   
@@ -112,11 +159,17 @@ function DayModeView (props) {
    * @param dayIndex
    * @return void
    */
-  const onCellDragStart = (e, item, rowLabel, rowIndex, dayIndex) => {
+  const onCellDragStart = (
+    _e: DragEvent<HTMLElement>,
+    item: SchedulerEvent & { itemIndex?: number },
+    rowLabel: string | number | undefined,
+    rowIndex: number,
+    dayIndex: number
+  ) => {
     setState({
       ...state,
-      itemTransfert: {item, rowLabel, rowIndex, dayIndex}}
-    )
+      itemTransfert: { item, rowLabel, rowIndex, dayIndex }
+    })
   }
   
   /**
@@ -128,9 +181,14 @@ function DayModeView (props) {
    * @param dayIndex
    * @return void
    */
-  const onCellDragEnter = (e, rowLabel, rowIndex, dayIndex) => {
+  const onCellDragEnter = (
+    e: DragEvent<HTMLElement>,
+    rowLabel: string | number | undefined,
+    rowIndex: number,
+    dayIndex: number
+  ) => {
     e.preventDefault()
-    setState({...state, transfertTarget: {rowLabel, rowIndex, dayIndex}})
+    setState({ ...state, transfertTarget: { rowLabel, rowIndex, dayIndex } })
   }
   
   /**
@@ -139,21 +197,23 @@ function DayModeView (props) {
    * @param e
    * @return void
    */
-  const onCellDragEnd = (e) => {
+  const onCellDragEnd = (e: DragEvent<HTMLElement>) => {
     e.preventDefault()
-    if (!state.itemTransfert || !state.transfertTarget) {
+    const transfert = state.itemTransfert
+    const transfertTarget = state.transfertTarget
+    if (!transfert || !transfertTarget) {
       return
     }
-    let transfert = state.itemTransfert
-    let transfertTarget = state.transfertTarget
-    let rowsData = Array.from(rows)
-    let day = rowsData[transfertTarget.rowIndex]?.days[transfertTarget.dayIndex]
-    
+    const rowsData = Array.from(rows ?? [])
+    const day: SchedulerDay | undefined =
+      rowsData[transfertTarget.rowIndex]?.days?.[transfertTarget.dayIndex]
+
     if (day) {
-      let foundEventIndex = day.data.findIndex(e =>
-        e.id === transfert.item.id &&
-        e.startHour === transfert.item.startHour &&
-        e.endHour === transfert.item.endHour
+      const foundEventIndex = day.data.findIndex(
+        item =>
+          item.id === transfert.item.id &&
+          item.startHour === transfert.item.startHour &&
+          item.endHour === transfert.item.endHour
       )
       // Task already exists in the data array of the chosen cell
       if (foundEventIndex !== -1) {
@@ -161,22 +221,36 @@ function DayModeView (props) {
       }
 
       // Event cell item to transfert
-      let prevEventCell = rowsData[transfert.rowIndex].days[transfert.dayIndex]
+      const prevEventCell =
+        rowsData[transfert.rowIndex]?.days?.[transfert.dayIndex]
       // Libellé de la ligne d'arrivée (`12:00 AM`, `01:00 PM`, etc.)
-      let label = transfertTarget.rowLabel
+      const label = transfertTarget.rowLabel
       const dayKey = format(day.date, 'yyyy-MM-dd')
-      const dropDate = parseDateTimeInput(dayKey, parseHourInput(label))
-      const eventStart = parseDateTimeInput(dayKey, parseHourInput(transfert.item.startHour))
-      const eventEnd = parseDateTimeInput(dayKey, parseHourInput(transfert.item.endHour))
-      // Durée conservée : la tâche glissée garde sa longueur d'origine.
-      const minutesDiff = differenceInMinutes(eventEnd, eventStart)
-      // Une fin annoncée avant le début se termine le lendemain.
-      const duration = (
-        Number.isFinite(minutesDiff)
-          ? (minutesDiff < 0 ? minutesDiff + 24 * 60 : minutesDiff)
-          : 60
+      const dropDate = parseDateTimeInput(
+        dayKey,
+        parseHourInput(label == null ? undefined : String(label))
       )
-      const newEndHour = add(dropDate, {minutes: duration})
+      const eventStart = parseDateTimeInput(
+        dayKey,
+        parseHourInput(transfert.item.startHour)
+      )
+      const eventEnd = parseDateTimeInput(
+        dayKey,
+        parseHourInput(transfert.item.endHour)
+      )
+      // Durée conservée : la tâche glissée garde sa longueur d'origine.
+      const minutesDiff =
+        dropDate && eventStart && eventEnd
+          ? differenceInMinutes(eventEnd, eventStart)
+          : 60
+      // Une fin annoncée avant le début se termine le lendemain.
+      const duration = Number.isFinite(minutesDiff)
+        ? minutesDiff < 0
+          ? minutesDiff + 24 * 60
+          : minutesDiff
+        : 60
+      if (!dropDate) return
+      const newEndHour = add(dropDate, { minutes: duration })
 
       // Tâche multi-jours : la fin se décale des mêmes jours que le début,
       // sinon la tâche se replierait sur son nouveau jour de départ.
@@ -185,17 +259,22 @@ function DayModeView (props) {
         day.date,
         parse(startKey, 'yyyy-MM-dd', new Date())
       )
-      if (dayDelta && transfert.item.endDate) {
-        transfert.item.endDate = shiftDateInput(transfert.item.endDate, dayDelta)
+      if (dayDelta && typeof transfert.item.endDate === 'string') {
+        transfert.item.endDate = shiftDateInput(
+          transfert.item.endDate,
+          dayDelta
+        )
       }
 
-      prevEventCell?.data?.splice(transfert?.item?.itemIndex, 1)
-      transfert.item.startHour = label
+      if (transfert.item.itemIndex !== undefined) {
+        prevEventCell?.data?.splice(transfert.item.itemIndex, 1)
+      }
+      transfert.item.startHour = label == null ? undefined : String(label)
       transfert.item.endHour = formatHourInput(newEndHour)
       transfert.item.date = format(day.date, 'yyyy-MM-dd')
       day.data.push(transfert.item)
-      setState({...state, rows: rowsData})
-      onEventsChange && onEventsChange(transfert.item)
+      setState({ ...state, rows: rowsData })
+      onEventsChange?.(transfert.item)
     }
   }
   
@@ -207,11 +286,15 @@ function DayModeView (props) {
    * @param day
    * @return void
    */
-  const handleCellClick = (event, row, day) => {
+  const handleCellClick = (
+    event: MouseEvent<HTMLTableCellElement>,
+    row: unknown,
+    day?: unknown
+  ) => {
     event.preventDefault()
     event.stopPropagation()
     //setState({...state, activeItem: day})
-    onCellClick && onCellClick(event, row, day)
+    onCellClick?.(event, row, day)
   }
   
   /**
@@ -223,15 +306,18 @@ function DayModeView (props) {
    * @param dayIndex
    * @return {unknown[] | undefined}
    */
-  const renderTask = (tasks, rowLabel, rowIndex, dayIndex) => {
+  const renderTask = (
+    tasks: SchedulerEvent[] | undefined,
+    rowLabel: string | number | undefined,
+    rowIndex: number,
+    dayIndex: number
+  ) => {
     return tasks?.map((task, itemIndex) => {
-      let condition =  (
-        searchResult ?
-        (
-          task?.groupLabel === searchResult?.groupLabel ||
-          task?.user === searchResult?.user
-        ) : !searchResult
-      )
+      const condition =
+        !searchResult ||
+        (typeof searchResult === 'object' &&
+          (task?.groupLabel === searchResult?.groupLabel ||
+            task?.user === searchResult?.user))
       return (
         condition &&
         <EventItem
@@ -260,10 +346,13 @@ function DayModeView (props) {
    * @param task
    * @return void
    */
-  const handleTaskClick = (event, task) => {
+  const handleTaskClick = (
+    event: MouseEvent<HTMLElement>,
+    task: SchedulerEvent
+  ) => {
     event.preventDefault()
     event.stopPropagation()
-    onTaskClick && onTaskClick(event, task)
+    onTaskClick?.(event, task)
   }
   
   return (
@@ -278,7 +367,7 @@ function DayModeView (props) {
         size="small"
         aria-label={t('tableLabel')}
         stickyHeader
-        sx={{ width: '100%', minWidth: options.minWidth || 540 }}
+        sx={{ width: '100%', minWidth: options?.minWidth || 540 }}
       >
         <TableHead sx={{height: 24}}>
           <StyledTableRow>
@@ -298,7 +387,11 @@ function DayModeView (props) {
         <TableBody>
           {
             rows?.map((row, rowIndex) => {
-              let lineTasks = row.days?.reduce((prev, curr) => prev + curr?.data?.length, 0)
+              const lineTasks =
+                row.days?.reduce(
+                  (prev, curr) => prev + (curr?.data?.length ?? 0),
+                  0
+                ) ?? 0
               return (
                 <StyledTableRow
                   key={`timeline-${rowIndex}`}
@@ -312,12 +405,16 @@ function DayModeView (props) {
                     )}
                   >
                     <StyledTableCell
-                      scope="row" align="center"
-                      component="th" sx={{px: 1}}
-                      onClick={(event) => handleCellClick(event, row)}
+                      scope="row"
+                      align="center"
+                      component="th"
+                      sx={{ px: 1 }}
+                      onClick={event => handleCellClick(event, row)}
                     >
                       <Typography variant="body2">{row?.label}</Typography>
-                      {row?.data?.length > 0 && renderTask(row?.data, row.id)}
+                      {row?.data && row.data.length > 0
+                        ? renderTask(row.data, row.id, rowIndex, 0)
+                        : null}
                     </StyledTableCell>
                   </Tooltip>
                   {row?.days?.map((day, dayIndex) => {
@@ -336,7 +433,9 @@ function DayModeView (props) {
                           event, {rowIndex, ...row}, {dayIndex, ...day}
                         )}
                       >
-                        {day?.data?.length > 0 && renderTask(day?.data, row?.label, rowIndex, dayIndex)}
+                        {day && day.data.length > 0
+                          ? renderTask(day.data, row?.label, rowIndex, dayIndex)
+                          : null}
                       </StyledTableCell>
                     )
                   })}
@@ -348,20 +447,6 @@ function DayModeView (props) {
       </Table>
     </StyledTableContainer>
   )
-}
-
-DayModeView.propTypes = {
-  events: PropTypes.array,
-  columns: PropTypes.array,
-  rows: PropTypes.array,
-  date: PropTypes.string,
-  options: PropTypes.object,
-  PaperProps: PropTypes.object,
-  searchResult: PropTypes.object,
-  onDateChange: PropTypes.func.isRequired,
-  onTaskClick: PropTypes.func.isRequired,
-  onCellClick: PropTypes.func.isRequired,
-  onEventsChange: PropTypes.func.isRequired
 }
 
 export default DayModeView

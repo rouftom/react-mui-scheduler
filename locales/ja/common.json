@@ -36,5 +36,8 @@
   "readEvents": "予定を読み込む",
   "refresh": "更新",
   "export": "エクスポート",
-  "print": "印刷"
+  "print": "印刷",
+  "options": "オプション",
+  "exportCsv": "CSV を書き出す",
+  "exportPdf": "PDF を書き出す"
 }

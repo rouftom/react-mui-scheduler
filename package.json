@@ -35,7 +35,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown && cp types/index.d.ts dist/index.d.ts && cp types/index.d.cts dist/index.d.cts",
+    "build": "tsdown",
     "dev": "tsdown --watch --no-clean",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint src locales",
@@ -63,9 +63,6 @@
     "react-dom": {
       "optional": true
     }
-  },
-  "dependencies": {
-    "prop-types": "^15.8.1"
   },
   "devDependencies": {
     "@emotion/react": "^11.14.0",

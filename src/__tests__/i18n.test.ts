@@ -4,7 +4,7 @@ import {
   createTranslator,
   getMessages,
   supportedLocales
-} from '../../locales/i18n.js'
+} from '../../locales/i18n'
 import en from '../../locales/en/common.json'
 
 describe('dictionnaires embarqués', () => {

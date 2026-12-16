@@ -36,5 +36,8 @@
   "readEvents": "Lire les événements",
   "refresh": "Actualiser",
   "export": "Exporter",
-  "print": "Imprimer"
+  "print": "Imprimer",
+  "options": "Options",
+  "exportCsv": "Exporter en CSV",
+  "exportPdf": "Exporter en PDF"
 }

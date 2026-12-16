@@ -1,4 +1,5 @@
-import React, {useState, useContext, useRef, useEffect, useCallback} from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { DragEvent, MouseEvent } from 'react'
 import {
   Box,
   Paper,
@@ -9,15 +10,24 @@ import {
   TableHead,
   Typography,
   TableContainer,
-  tableCellClasses,
-} from "@mui/material"
-import { format } from 'date-fns'
-import PropTypes from 'prop-types'
-import { isSameMonth } from 'date-fns'
-import EventItem from "./EventItem.jsx"
+  tableCellClasses
+} from '@mui/material'
+import { format, isSameMonth } from 'date-fns'
+import EventItem from './EventItem'
 import { useTheme, styled, alpha } from '@mui/material/styles'
 import EventNoteRoundedIcon from '@mui/icons-material/EventNoteRounded'
-import { useTranslator } from "../locales/i18n.js"
+import { useTranslator } from '../locales/i18n'
+import type {
+  SchedulerCellClick,
+  SchedulerColumn,
+  SchedulerDay,
+  SchedulerEvent,
+  SchedulerEventsChange,
+  SchedulerOptions,
+  SchedulerRow,
+  SchedulerSearchResult,
+  SchedulerTaskClick
+} from './types'
 
 const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -47,37 +57,65 @@ const StyledTableCell = styled(TableCell)(({ theme }) => ({
   }
 }))
 
-const StyledTableRow = styled(TableRow)(({ theme }) => ({
+const StyledTableRow = styled(TableRow)(() => ({
   ['&:last-child td, &:last-child th']: {
     border: 0
   }
 }))
 
-function MonthModeView (props) {
-  const {
-    rows,
-    locale,
-    options, 
-    columns,
-    PaperProps,
-    legacyStyle,
-    searchResult, 
-    onTaskClick, 
-    onCellClick, 
-    onEventsChange
-  } = props
+interface MonthModeViewProps {
+  columns?: SchedulerColumn[]
+  rows?: SchedulerRow[]
+  date?: string
+  options?: SchedulerOptions
+  PaperProps?: Record<string, unknown>
+  onDateChange?: (daysInMonth: number, date: Date) => void
+  onTaskClick?: SchedulerTaskClick
+  onCellClick?: SchedulerCellClick
+  locale?: string
+  legacyStyle?: boolean
+  searchResult?: SchedulerSearchResult | string | null
+  onEventsChange?: SchedulerEventsChange
+}
 
+interface MonthTransfert {
+  item: SchedulerEvent
+  rowIndex: SchedulerRow['id']
+}
+
+interface MonthTransfertTarget {
+  elementId: SchedulerRow['id']
+  rowIndex: SchedulerRow['id']
+}
+
+interface MonthState {
+  rows?: SchedulerRow[]
+  itemTransfert?: MonthTransfert | null
+  transfertTarget?: MonthTransfertTarget | null
+}
+
+function MonthModeView ({
+  rows,
+  options,
+  columns,
+  PaperProps,
+  legacyStyle,
+  searchResult,
+  onTaskClick,
+  onCellClick,
+  onEventsChange
+}: MonthModeViewProps) {
   const theme = useTheme()
 
   const t = useTranslator()
 
-  const [state, setState] = useState({})
+  const [state, setState] = useState<MonthState>({})
 
-  const tableContainerRef = useRef()
+  const tableContainerRef = useRef<HTMLDivElement>(null)
 
   const today = new Date()
 
-  let currentDaySx = {
+  const currentDaySx = {
     width: 24,
     height: 22,
     margin: 'auto',
@@ -88,18 +126,26 @@ function MonthModeView (props) {
     //width: 'fit-content'
   }
 
-  const onCellDragOver = (e) => {
+  const onCellDragOver = (e: DragEvent<HTMLElement>) => {
     e.preventDefault()
   }
 
-  const onCellDragStart = (e, item, rowIndex) => {
+  const onCellDragStart = (
+    _e: DragEvent<HTMLElement>,
+    item: SchedulerEvent,
+    rowIndex: SchedulerRow['id']
+  ) => {
     setState({
       ...state,
       itemTransfert: { item, rowIndex }
     })
   }
 
-  const onCellDragEnter = (e, elementId, rowIndex) => {
+  const onCellDragEnter = (
+    e: DragEvent<HTMLElement>,
+    elementId: SchedulerRow['id'],
+    rowIndex: SchedulerRow['id']
+  ) => {
     e.preventDefault()
     setState({
       ...state,
@@ -107,42 +153,49 @@ function MonthModeView (props) {
     })
   }
 
-  const onCellDragEnd = (e) => {
+  const onCellDragEnd = (e: DragEvent<HTMLElement>) => {
     e.preventDefault()
-    if (!state.itemTransfert && !state.transfertTarget) return
-    let transfert = state.itemTransfert
-    let transfertTarget = state.transfertTarget
-    let rowsCopy = Array.from(rows)
-    let rowInd = rowsCopy.findIndex(d => d.id === transfertTarget.rowIndex)
-    
+    const transfert = state.itemTransfert
+    const transfertTarget = state.transfertTarget
+    if (!transfert || !transfertTarget) return
+    const rowsCopy = Array.from(rows ?? [])
+    const rowInd = rowsCopy.findIndex(
+      d => d.id === transfertTarget.rowIndex
+    )
+
     if (rowInd !== -1) {
-      let dayInd = rowsCopy[rowInd]
-        ?.days
-        ?.findIndex(d => d.id === transfertTarget.elementId)
-      if (dayInd !== -1) {
-        let day = rowsCopy[rowInd]?.days[dayInd]
-        let splittedDate = transfert?.item?.date?.split('-')
-        if (!transfert?.item?.day) {
+      const dayInd = rowsCopy[rowInd]?.days?.findIndex(
+        d => d.id === transfertTarget.elementId
+      )
+      if (dayInd !== undefined && dayInd !== -1) {
+        const day = rowsCopy[rowInd]?.days?.[dayInd]
+        const splittedDate =
+          typeof transfert.item.date === 'string'
+            ? transfert.item.date.split('-')
+            : undefined
+        if (!transfert.item.day && splittedDate?.[2]) {
           // Get day of the date (DD)
           transfert.item.day = parseInt(splittedDate[2])
         }
-        if (transfert.item.day !== day?.day) {
-          let itemCheck = day.data.findIndex(item => (
-            item.day === transfert.item.day && item.label === transfert.item.label
-          ))
+        if (day && transfert.item.day !== day.day) {
+          const itemCheck = day.data.findIndex(
+            item =>
+              item.day === transfert.item.day &&
+              item.label === transfert.item.label
+          )
           if (itemCheck === -1) {
-            let prevDayEvents = rowsCopy[transfert.rowIndex]
-              .days
-              .find(d => d.day === transfert.item.day)
-            let itemIndexToRemove = prevDayEvents
-              ?.data
-              ?.findIndex(i => i.id === transfert.item.id)
+            const prevDayEvents = rowsCopy[transfert.rowIndex as number].days?.find(
+              d => d.day === transfert.item.day
+            )
+            const itemIndexToRemove = prevDayEvents?.data?.findIndex(
+              i => i.id === transfert.item.id
+            )
             if (itemIndexToRemove === undefined || itemIndexToRemove === -1) {
               return
             }
             prevDayEvents?.data?.splice(itemIndexToRemove, 1)
-            transfert.item.day = day?.day
-            transfert.item.date = format(day?.date, 'yyyy-MM-dd')
+            transfert.item.day = day.day
+            transfert.item.date = format(day.date, 'yyyy-MM-dd')
             day.data.push(transfert.item)
             setState({
               ...state,
@@ -150,14 +203,18 @@ function MonthModeView (props) {
               itemTransfert: null,
               transfertTarget: null
             })
-            onEventsChange && onEventsChange(transfert.item)
+            onEventsChange?.(transfert.item)
           }
         }
       }
     }
   }
 
-  const handleCellClick = (event, row, day) => {
+  const handleCellClick = (
+    event: MouseEvent<HTMLTableCellElement>,
+    row: SchedulerRow,
+    day: SchedulerDay
+  ) => {
     event.preventDefault()
     event.stopPropagation()
     if (day?.data?.length === 0 && onCellClick) {
@@ -172,15 +229,16 @@ function MonthModeView (props) {
    * @param rowId
    * @return {unknown[] | undefined}
    */
-  const renderTask = (tasks = [], rowId) => {
-    return tasks?.map((task, index) => {
-      let condition = (
-        searchResult ?
-          (
-            task?.groupLabel === searchResult?.groupLabel
-            || task?.user === searchResult?.user
-          ) : !searchResult
-      )
+  const renderTask = (
+    tasks: SchedulerEvent[] = [],
+    rowId: SchedulerRow['id']
+  ) => {
+    return tasks?.map(task => {
+      const condition =
+        !searchResult ||
+        (typeof searchResult === 'object' &&
+          (task?.groupLabel === searchResult?.groupLabel ||
+            task?.user === searchResult?.user))
 
       return (
         condition &&
@@ -230,10 +288,13 @@ function MonthModeView (props) {
    * @param task
    * @return void
    */
-  const handleTaskClick = (event, task) => {
+  const handleTaskClick = (
+    event: MouseEvent<HTMLElement>,
+    task: SchedulerEvent
+  ) => {
     event.preventDefault()
     event.stopPropagation()
-    onTaskClick && onTaskClick(event, task)
+    onTaskClick?.(event, task)
   }
 
   /**
@@ -256,20 +317,21 @@ function MonthModeView (props) {
       return
     }
 
-    const applySpan = (item) => {
-      const cell = item.closest('.MuiTableCell-root')
+    const applySpan = (item: Element) => {
+      const htmlItem = item as HTMLElement
+      const cell = htmlItem.closest('.MuiTableCell-root')
       if (!cell) return
 
       const cellRect = cell.getBoundingClientRect()
       if (cellRect.width <= 0) return
 
-      const itemRect = item.getBoundingClientRect()
+      const itemRect = htmlItem.getBoundingClientRect()
       const span = Math.min(
         7,
         Math.max(1, Math.round((itemRect.right - cellRect.left) / cellRect.width))
       )
 
-      item.style.width = `calc(${span} * 100% - 8px)`
+      htmlItem.style.width = `calc(${span} * 100% - 8px)`
     }
 
     const resizeObserver = new ResizeObserver((entries) => {
@@ -348,16 +410,15 @@ function MonthModeView (props) {
                     >
                       <Box sx={{ height: '100%', overflowY: 'visible' }}>
                         {!legacyStyle &&
-                        index === 0 && columns[indexD]?.headerName?.toUpperCase()}
+                        index === 0 && columns?.[indexD]?.headerName?.toUpperCase()}
                         <Typography
                           variant="body2"
                           sx={{
                             ...currentDaySx,
-                            background: (
-                              currentDay &&
-                              alpha(theme.palette.primary.main, 1)
-                            ),
-                            color: (currentDay && '#fff')
+                            background: currentDay
+                              ? alpha(theme.palette.primary.main, 1)
+                              : undefined,
+                            color: currentDay ? '#fff' : undefined
                           }}
                         >
                           {day.day}
@@ -382,19 +443,5 @@ function MonthModeView (props) {
   )
 }
 
-MonthModeView.propTypes = {
-  columns: PropTypes.array,
-  rows: PropTypes.array,
-  date: PropTypes.string,
-  options: PropTypes.object,
-  PaperProps: PropTypes.object,
-  onDateChange: PropTypes.func,
-  onTaskClick: PropTypes.func,
-  onCellClick: PropTypes.func,
-  locale: PropTypes.string,
-  legacyStyle: PropTypes.bool,
-  searchResult: PropTypes.object,
-  onEventsChange: PropTypes.func
-}
 
 export default MonthModeView

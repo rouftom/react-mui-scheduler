@@ -1,9 +1,7 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": false,
     "types": ["bun"]
   },
-  "include": ["src", "locales", "types", "tsdown.config.ts"]
+  "include": ["src", "locales", "tsdown.config.ts"]
 }

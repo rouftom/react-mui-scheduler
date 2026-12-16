@@ -1,5 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import PropTypes from 'prop-types'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Box,
   Button,
@@ -13,20 +12,29 @@ import {
 } from '@mui/material'
 import { isValid, parse } from 'date-fns'
 
-import { createTranslator, useTranslator } from '../locales/i18n.js'
+import { createTranslator, useTranslator } from '../locales/i18n'
 import {
   formatHourInput,
   parseDateTimeInput,
   parseHourInput,
   toDateInput
-} from './hours.js'
+} from './hours'
+import type {
+  EventEditorContext,
+  EventEditorDialogProps,
+  EventEditorDraft,
+  EventEditorErrors,
+  EventEditorFields,
+  SchedulerEvent
+} from './types'
 
 export { formatHourInput, parseDateTimeInput, parseHourInput, toDateInput }
 
-const isDate = value => value instanceof Date && isValid(value)
+const isDate = (value: unknown): value is Date =>
+  value instanceof Date && isValid(value)
 
 /** Date longue localisée d'un champ `yyyy-MM-dd`. */
-const formatLongDate = (value, locale) => {
+const formatLongDate = (value: string, locale?: string): string => {
   const parsed = parse(value, 'yyyy-MM-dd', new Date())
 
   if (!isValid(parsed)) return value
@@ -39,7 +47,7 @@ const formatLongDate = (value, locale) => {
   })
 }
 
-const emptyFields = (date = new Date()) => ({
+const emptyFields = (date: Date | string = new Date()): EventEditorFields => ({
   label: '',
   startDate: toDateInput(date),
   startTime: '09:00',
@@ -56,11 +64,11 @@ const emptyFields = (date = new Date()) => ({
  * sur plusieurs jours ; `start`/`end` en `Date` gagnent sur les libellés
  * d'heure. Une tâche d'un seul jour garde la même date des deux côtés.
  */
-const fieldsFromEvent = event => {
+const fieldsFromEvent = (event: SchedulerEvent | null): EventEditorFields => {
   if (!event) return emptyFields()
 
-  const start = isDate(event.start) ? event.start : null
-  const end = isDate(event.end) ? event.end : null
+  const start = isDate(event.start) ? event.start : undefined
+  const end = isDate(event.end) ? event.end : undefined
   const startDate = toDateInput(start ?? event.date)
 
   return {
@@ -112,14 +120,14 @@ export default function EventEditorDialog({
   deleteLabel,
   slots = {},
   maxWidth = 'sm'
-}) {
+}: EventEditorDialogProps) {
   const provided = useTranslator()
   // Hors du provider du Scheduler (dialogue monté par l'application), la locale
   // explicite pilote les libellés ; dans l'arbre, les surcharges gagnent.
   const fallback = useMemo(() => createTranslator(locale), [locale])
   const t = locale ? fallback : provided
-  const [fields, setFields] = useState(() => emptyFields())
-  const [errors, setErrors] = useState({})
+  const [fields, setFields] = useState<EventEditorFields>(() => emptyFields())
+  const [errors, setErrors] = useState<EventEditorErrors>({})
 
   // À chaque ouverture (ou changement d'événement), repartir des valeurs
   // courantes. `locale` force aussi le recalcul du traducteur du parent.
@@ -130,13 +138,16 @@ export default function EventEditorDialog({
     setErrors({})
   }, [open, event, defaultDate, locale])
 
-  const setField = (field, value) => {
+  const setField = <K extends keyof EventEditorFields>(
+    field: K,
+    value: EventEditorFields[K]
+  ) => {
     setFields(current => ({ ...current, [field]: value }))
     setErrors({})
   }
 
   const submit = () => {
-    const next = {}
+    const next: EventEditorErrors = {}
     const start = parseDateTimeInput(fields.startDate, fields.startTime)
     const end = parseDateTimeInput(fields.endDate, fields.endTime)
 
@@ -154,7 +165,7 @@ export default function EventEditorDialog({
 
     if (Object.keys(next).length > 0 || !start || !end) return
 
-    onSubmit({
+    const draft: EventEditorDraft = {
       label: fields.label.trim(),
       date: fields.startDate,
       endDate: fields.endDate,
@@ -164,7 +175,9 @@ export default function EventEditorDialog({
       description: fields.description.trim(),
       start,
       end
-    })
+    }
+
+    onSubmit(draft)
   }
 
   const cancel = () => {
@@ -172,7 +185,7 @@ export default function EventEditorDialog({
     onClose?.()
   }
 
-  const context = {
+  const context: EventEditorContext = {
     fields,
     errors,
     setField,
@@ -351,25 +364,3 @@ export default function EventEditorDialog({
   )
 }
 
-EventEditorDialog.propTypes = {
-  open: PropTypes.bool.isRequired,
-  event: PropTypes.object,
-  defaultDate: PropTypes.oneOfType([
-    PropTypes.instanceOf(Date),
-    PropTypes.string
-  ]),
-  locale: PropTypes.string,
-  onSubmit: PropTypes.func.isRequired,
-  onClose: PropTypes.func,
-  onDelete: PropTypes.func,
-  title: PropTypes.string,
-  submitLabel: PropTypes.string,
-  cancelLabel: PropTypes.string,
-  deleteLabel: PropTypes.string,
-  slots: PropTypes.shape({
-    header: PropTypes.func,
-    fields: PropTypes.func,
-    footer: PropTypes.func
-  }),
-  maxWidth: PropTypes.oneOf(['xs', 'sm', 'md', 'lg', 'xl'])
-}

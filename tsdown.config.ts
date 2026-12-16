@@ -1,13 +1,12 @@
 import { defineConfig } from 'tsdown'
 
-// Le scheduler est écrit en JSX : tsdown bundle le JS, les types publics sont
-// écrits à la main dans `types/index.d.ts` et copiés dans `dist` par le script
-// `build`.
+// Le scheduler est écrit en TypeScript ; tsdown génère le JS et les
+// déclarations à partir de `src/index.ts`.
 export default defineConfig({
-  entry: ['src/index.js'],
+  entry: ['src/index.ts'],
   format: ['esm', 'cjs'],
   platform: 'neutral',
-  dts: false,
+  dts: true,
   clean: true,
   sourcemap: true,
   treeshake: true,
@@ -17,8 +16,7 @@ export default defineConfig({
       /^react-dom($|\/)/,
       /^@mui\//,
       /^@emotion\//,
-      'date-fns',
-      'prop-types'
+      'date-fns'
     ]
   }
 })

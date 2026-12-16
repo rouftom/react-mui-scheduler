@@ -14,11 +14,20 @@ import zh from './zh/common.json'
  * Aucune dépendance à i18next : pas de singleton, pas de localStorage au render,
  * et les messages sont surchargeables par l'appelant.
  */
-const dictionaries = { ar, de, en, es, fr, ja, ko, zh }
+const dictionaries: Record<string, Record<string, string>> = {
+  ar,
+  de,
+  en,
+  es,
+  fr,
+  ja,
+  ko,
+  zh
+}
 
 export const supportedLocales = Object.keys(dictionaries)
 
-const normalize = locale =>
+const normalize = (locale?: string): string =>
   String(locale || 'en')
     .toLowerCase()
     .split(/[-_]/)[0]
@@ -28,7 +37,7 @@ const normalize = locale =>
  * @param {string} [locale]
  * @returns {Record<string, string>}
  */
-export function getMessages(locale) {
+export function getMessages(locale?: string): Record<string, string> {
   return dictionaries[normalize(locale)] || dictionaries.en
 }
 
@@ -43,8 +52,19 @@ const INTERPOLATION = /\{(\w+)\}/g
  * @param {Record<string, string>} [overrides] messages fournis par l'appelant
  * @returns {(key: string, values?: Record<string, string | number>) => string}
  */
-export function createTranslator(locale, overrides) {
-  const messages = { ...getMessages(locale), ...(overrides || {}) }
+export type Translator = (
+  key: string,
+  values?: Record<string, string | number>
+) => string
+
+export function createTranslator(
+  locale?: string,
+  overrides?: Record<string, string | undefined>
+): Translator {
+  const messages: Record<string, string | undefined> = {
+    ...getMessages(locale),
+    ...(overrides || {})
+  }
 
   return function t(key, values) {
     const template = messages[key] ?? dictionaries.en[key] ?? key
@@ -59,9 +79,7 @@ export function createTranslator(locale, overrides) {
 
 export const TranslatorContext = createContext(createTranslator('en'))
 
-/**
- * @returns {(key: string) => string}
- */
-export function useTranslator() {
+/** Traducteur courant du scheduler. */
+export function useTranslator(): Translator {
   return useContext(TranslatorContext)
 }
