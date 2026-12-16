@@ -270,7 +270,8 @@ function DayModeView (props) {
       <Table
         size="small"
         aria-label="simple table"
-        stickyHeader sx={{ minWidth: options.minWidth || 540 }}
+        stickyHeader
+        sx={{ width: '100%', minWidth: options.minWidth || 540 }}
       >
         <TableHead sx={{height: 24}}>
           <StyledTableRow>

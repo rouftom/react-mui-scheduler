@@ -31,9 +31,7 @@ const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.body}`]: {
     fontSize: 12,
     height: 96,
-    width: 64,
     minWidth: 64,
-    maxWidth: 64,
     cursor: 'pointer',
     verticalAlign: "top",
     borderLeft: `1px ${theme.palette.divider} solid`,
@@ -366,7 +364,13 @@ function MonthModeView (props) {
       <Table
         size="small"
         aria-label="simple table"
-        stickyHeader sx={{ minWidth: options?.minWidth || 650 }}
+        stickyHeader
+        sx={{
+          width: '100%',
+          minWidth: options?.minWidth || 650,
+          // Sept colonnes de largeur identique, quelle que soit la place.
+          tableLayout: 'fixed'
+        }}
       >
         {legacyStyle &&
         <TableHead sx={{ height: 24 }}>

@@ -182,12 +182,17 @@ For more details about date formats, see [date-fns docs](https://date-fns.org/v2
 |    transitionMode  	|  string 	|  `zoom` 	|  This option is used to define the type of scheduler transition 	|  `zoom`, `fade`, `slide` 	|
 |   startWeekOn   	|   string	|  `mon` 	|   This option is used to set the start of the calendar week to Monday or Sunday	|  `mon`, `sun` 	|
 |    defaultMode  	|  string 	|  `week` 	|  This option allows you to define the type of view to display 	|  `month`, `week`, `day`, `timeline` 	|
-|    minWidth  	|  number 	|  `540` 	|  This option allows you to define the minimum width of the container 	|  `number` 	|
+|    minWidth  	|  number 	|  `540` 	|  Minimum width before the view scrolls horizontally; the view then fills the available width 	|  `number` 	|
 |    maxWidth  	|  number 	|  `540` 	|  This option allows you to define the maximum width of the container 	|  `number` 	|
 |    minHeight  	|  number 	|  `540` 	|  This option allows you to define the minimum height of the container 	|  `number` 	|
 |    maxHeight  	|  number 	|  `540` 	|  This option allows you to define the maximum height of the container 	|  `number` 	|
 
 
+
+The month, week and day views stretch to the width of their container
+(`width: 100%`); the month view keeps seven equal columns. A `minWidth` below
+the container width therefore only triggers a horizontal scroll on narrow
+screens.
 
 ## alertProps
 
