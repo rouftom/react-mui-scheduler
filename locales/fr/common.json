@@ -10,5 +10,22 @@
   "fri": "Ven",
   "sat": "Sam",
   "sun": "Dim",
-  "search": "Chercher..."
+  "search": "Chercher...",
+  "viewSwitcher": "Changer de vue",
+  "createEvent": "Nouvel événement",
+  "editEvent": "Modifier l’événement",
+  "eventTitle": "Titre",
+  "date": "Date",
+  "time": "Heure",
+  "start": "Début",
+  "end": "Fin",
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "titleRequired": "Un titre est requis.",
+  "endBeforeStart": "La fin doit suivre le début.",
+  "invalidDate": "Choisis une date valide.",
+  "allDay": "Journée entière",
+  "delete": "Supprimer",
+  "group": "Groupe",
+  "description": "Description"
 }

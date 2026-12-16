@@ -92,6 +92,82 @@ export interface SchedulerProps {
   onAlertCloseButtonClicked?: (event: MouseEvent) => void
 }
 
+/** Champs bruts du dialogue d'événement. */
+export interface EventEditorFields {
+  label: string
+  date: string
+  startTime: string
+  endTime: string
+  groupLabel: string
+  description: string
+}
+
+export interface EventEditorErrors {
+  label?: string
+  date?: string
+  endTime?: string
+}
+
+/** Brouillon validé remonté par `onSubmit`. */
+export interface EventEditorDraft {
+  label: string
+  /** `yyyy-MM-dd`. */
+  date: string
+  /** `hh:mm AM/PM`, format d'affichage de la lib. */
+  startHour: string
+  endHour: string
+  groupLabel: string
+  description: string
+  start: Date
+  end: Date
+}
+
+export interface EventEditorContext {
+  fields: EventEditorFields
+  errors: EventEditorErrors
+  setField: <K extends keyof EventEditorFields>(
+    field: K,
+    value: EventEditorFields[K]
+  ) => void
+  submit: () => void
+  cancel: () => void
+  t: (key: string) => string
+  event: SchedulerEvent | null
+}
+
+export interface EventEditorSlots {
+  header?: (context: EventEditorContext) => ReactNode
+  /** Remplace tous les champs du formulaire. */
+  fields?: (context: EventEditorContext) => ReactNode
+  footer?: (context: EventEditorContext) => ReactNode
+}
+
+export interface EventEditorDialogProps {
+  open: boolean
+  event?: SchedulerEvent | null
+  /** Date proposée à la création. */
+  defaultDate?: Date | string
+  locale?: string
+  onSubmit: (draft: EventEditorDraft) => void
+  onClose?: () => void
+  onDelete?: (event: SchedulerEvent | null) => void
+  title?: string
+  submitLabel?: string
+  cancelLabel?: string
+  deleteLabel?: string
+  slots?: EventEditorSlots
+  maxWidth?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+}
+
+export const EventEditorDialog: ComponentType<EventEditorDialogProps>
+export function toDateInput(value?: Date | string, fallback?: Date): string
+export function parseHourInput(value?: string | Date, fallback?: string): string
+export function formatHourInput(value?: string): string
+export function parseDateTimeInput(
+  dateValue: string,
+  timeValue: string
+): Date | null
+
 declare const Scheduler: ComponentType<SchedulerProps>
 
 export default Scheduler

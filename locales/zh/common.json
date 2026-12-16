@@ -10,5 +10,22 @@
   "fri": "周五",
   "sat": "星期六",
   "sun": "太阳",
-  "search": "寻找..."
+  "search": "寻找...",
+  "viewSwitcher": "切换视图",
+  "createEvent": "新建日程",
+  "editEvent": "编辑日程",
+  "eventTitle": "标题",
+  "date": "日期",
+  "time": "时间",
+  "start": "开始",
+  "end": "结束",
+  "save": "保存",
+  "cancel": "取消",
+  "titleRequired": "需要标题。",
+  "endBeforeStart": "结束时间必须晚于开始时间。",
+  "invalidDate": "请输入有效日期。",
+  "allDay": "全天",
+  "delete": "删除",
+  "group": "分组",
+  "description": "描述"
 }

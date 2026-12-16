@@ -9,10 +9,10 @@ import {
   Toolbar,
   IconButton,
   Button,
-  ToggleButton,
   Alert,
   Collapse,
-  ToggleButtonGroup,
+  FormControl,
+  Select,
   Divider,
   ListItemIcon,
   Menu,
@@ -32,7 +32,10 @@ import ArchiveIcon from '@mui/icons-material/Archive'
 import AutorenewIcon from '@mui/icons-material/Autorenew'
 import LocalPrintshopIcon from '@mui/icons-material/LocalPrintshop'
 import PlayCircleOutlinedIcon from '@mui/icons-material/PlayCircleOutlined'
-import GridViewIcon from '@mui/icons-material/GridView'
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth'
+import ViewWeekIcon from '@mui/icons-material/ViewWeek'
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday'
+import ViewTimelineIcon from '@mui/icons-material/ViewTimeline'
 import ToolbarSearchbar from './ToolbarSeachBar.jsx'
 import DateFnsLocaleContext from '../locales/dateFnsContext'
 import { useTranslator } from '../locales/i18n.js'
@@ -67,6 +70,29 @@ function SchedulerToolbar(props) {
   const isDayMode = normalizedMode === 'day'
   const isWeekMode = normalizedMode === 'week'
   const isMonthMode = normalizedMode === 'month'
+
+  const viewOptions = [
+    {
+      label: t('month'),
+      value: 'month',
+      icon: <CalendarMonthIcon fontSize="small" color="action" />
+    },
+    {
+      label: t('week'),
+      value: 'week',
+      icon: <ViewWeekIcon fontSize="small" color="action" />
+    },
+    {
+      label: t('day'),
+      value: 'day',
+      icon: <CalendarTodayIcon fontSize="small" color="action" />
+    },
+    {
+      label: t('timeline'),
+      value: 'timeline',
+      icon: <ViewTimelineIcon fontSize="small" color="action" />
+    }
+  ]
 
   const commonIconButtonProps = {
     size: 'medium',
@@ -280,42 +306,47 @@ function SchedulerToolbar(props) {
                 }}
               />
             )}
-            <Box sx={{ display: { md: 'none' } }}>
-              <IconButton
-                size="small"
-                onClick={handleOpenDateSelector}
-                sx={{ mr: 0 }}
-                {...commonIconButtonProps}
-              >
-                <GridViewIcon />
-              </IconButton>
-            </Box>
-            <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
-              {showSwitchModeButtons && (
-                <ToggleButtonGroup
-                  exclusive
+            {showSwitchModeButtons && (
+              <FormControl size="small" sx={{ minWidth: 156, mr: 1.3 }}>
+                <Select
                   value={mode}
-                  size="small"
-                  color="primary"
-                  aria-label="text button group"
-                  sx={{ mr: 1.3, display: 'contents' }}
-                  onChange={(e, newMode) => {
-                    setMode(newMode)
+                  onChange={event => setMode(event.target.value)}
+                  aria-label={t('viewSwitcher')}
+                  renderValue={value => {
+                    const option = viewOptions.find(
+                      candidate => candidate.value === value
+                    ) ?? viewOptions[0]
+
+                    return (
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{ alignItems: 'center' }}
+                      >
+                        {option.icon}
+                        <Typography variant="body2">{option.label}</Typography>
+                      </Stack>
+                    )
+                  }}
+                  sx={{
+                    '& .MuiSelect-select': {
+                      display: 'flex',
+                      alignItems: 'center',
+                      py: 0.75
+                    }
                   }}
                 >
-                  {[
-                    { label: t('month'), value: 'month' },
-                    { label: t('week'), value: 'week' },
-                    { label: t('day'), value: 'day' },
-                    { label: t('timeline'), value: 'timeline' }
-                  ].map(tb => (
-                    <ToggleButton key={tb.value} value={tb.value}>
-                      {tb.label}
-                    </ToggleButton>
+                  {viewOptions.map(option => (
+                    <MenuItem key={option.value} value={option.value}>
+                      <ListItemIcon sx={{ minWidth: 30 }}>
+                        {option.icon}
+                      </ListItemIcon>
+                      <Typography variant="body2">{option.label}</Typography>
+                    </MenuItem>
                   ))}
-                </ToggleButtonGroup>
-              )}
-            </Box>
+                </Select>
+              </FormControl>
+            )}
 
             {/*toolbarProps?.showOptions &&
             <IconButton sx={{ ml: 1 }} onClick={handleOpenMenu}{...commonIconButtonProps}>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 
 import Scheduler from '../index.js'
@@ -33,9 +33,19 @@ describe('Scheduler (MUI v9)', () => {
   test('rend les libellés de la locale demandée', () => {
     renderScheduler({ locale: 'fr' })
 
+    // Le sélecteur de vue n'affiche que la valeur courante ; les autres
+    // libellés vivent dans la listbox, montée à l'ouverture.
     expect(screen.getByText('Mois')).toBeDefined()
-    expect(screen.getByText('Semaine')).toBeDefined()
-    expect(screen.getByText('Chronologie')).toBeDefined()
+
+    const select = screen
+      .getAllByRole('combobox')
+      .find(node => node.getAttribute('aria-haspopup') === 'listbox')
+
+    fireEvent.mouseDown(select)
+
+    expect(screen.getByRole('option', { name: 'Semaine' })).toBeDefined()
+    expect(screen.getByRole('option', { name: 'Jour' })).toBeDefined()
+    expect(screen.getByRole('option', { name: 'Chronologie' })).toBeDefined()
   })
 
   test('accepte des messages personnalisés', () => {

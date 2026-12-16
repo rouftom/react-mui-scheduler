@@ -10,5 +10,22 @@
   "fri": "الجمعة",
   "sat": "قعد",
   "sun": "شمس",
-  "search": "بحث"
+  "search": "بحث",
+  "viewSwitcher": "تبديل العرض",
+  "createEvent": "حدث جديد",
+  "editEvent": "تعديل الحدث",
+  "eventTitle": "العنوان",
+  "date": "التاريخ",
+  "time": "الوقت",
+  "start": "البداية",
+  "end": "النهاية",
+  "save": "حفظ",
+  "cancel": "إلغاء",
+  "titleRequired": "العنوان مطلوب.",
+  "endBeforeStart": "يجب أن تكون النهاية بعد البداية.",
+  "invalidDate": "التاريخ غير صالح.",
+  "allDay": "طوال اليوم",
+  "delete": "حذف",
+  "group": "المجموعة",
+  "description": "الوصف"
 }
