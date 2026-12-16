@@ -236,125 +236,57 @@ function MonthModeView (props) {
     onTaskClick && onTaskClick(event, task)
   }
 
+  /**
+   * Largeur des événements étirés sur plusieurs colonnes.
+   *
+   * Un événement peut être redimensionné à la souris et couvrir jusqu'à sept
+   * jours. On mesure la distance parcourue depuis le bord de la cellule, on la
+   * convertit en nombre de colonnes, puis on écrit une largeur en pourcentage
+   * (`calc(n * 100% - 8px)`). La largeur suit donc la cellule quand un panneau
+   * se replie, au lieu de rester figée en pixels.
+   */
   useEffect(() => {
-    const resizableItems =
-      tableContainerRef
-        ?.current
-        ?.getElementsByClassName('resizable-item')
+    const container = tableContainerRef.current
+    const resizableItems = container?.getElementsByClassName('resizable-item')
 
-    if (!state.handlerRegistrated && resizableItems.length !== 0) {
-      if(window.ResizeObserver) {
+    if (!resizableItems || resizableItems.length === 0) return
 
-        setTimeout(() => {
-
-          const resizeObserver = new ResizeObserver(entries => {
-            for (let entry of entries) {
-
-              if(entry.contentBoxSize) {
-                // The standard makes contentBoxSize an array...
-                if (entry.contentBoxSize[0]) {
-
-                  const parent = entry.target.closest('.MuiTableCell-root')
-
-                  const parentBoundingRect = parent.getBoundingClientRect()
-                  const entryBoundingRect = entry.target.getBoundingClientRect()
-
-                  const parentOffsetWidth = parentBoundingRect.height - 8
-                  const entryOffsetWidth = (
-                    entryBoundingRect.width
-                    + (entryBoundingRect.x - parentBoundingRect.x)
-                    - 8
-                  )
-
-                  const parentOffsetHeight = parentBoundingRect.height - 8
-                  const entryOffsetHeight = (
-                    entryBoundingRect.height
-                    + (entryBoundingRect.y - parentBoundingRect.y)
-                    - 8
-                  )
-
-                  const dividedWidth = Math.floor(entryOffsetWidth/parentOffsetWidth)
-                  const dividedHeight = Math.floor(entryOffsetHeight/parentOffsetHeight)
-
-                  const width = ((parentBoundingRect.width * (dividedWidth + 1)) - 8) + 'px'
-                  const height = ((parentBoundingRect.height * (dividedHeight + 1)) - parentBoundingRect.y) + 'px'
-
-                  if (dividedWidth > 0) { // && entry.target.style.width !== entryBoundingRect.width + 'px'
-                    entry.target.style.width = width
-                  }
-
-                  if (dividedHeight > 0 && (parentBoundingRect.height * (dividedHeight+1))+'px' > height) {
-                    entry.target.style.height = height
-
-                    setTimeout(() => {
-                      //console.log('observing again!')
-                      //resizeObserver.observe(entry.target)
-                    }, 500)
-                  }
-
-                }
-
-              }
-
-            }
-          })
-
-          for (let item of resizableItems) {
-            resizeObserver.observe(item)
-
-            function hndRsz (event) {
-              const parent = event.target.closest('.MuiTableCell-root')
-
-              const parentBoundingRect = parent.getBoundingClientRect()
-              const entryBoundingRect = event.target.getBoundingClientRect()
-
-              const parentOffsetWidth = parentBoundingRect.height - 8
-              const entryOffsetWidth = (
-                entryBoundingRect.width
-                + (entryBoundingRect.x - parentBoundingRect.x)
-                - 8
-              )
-
-              const parentOffsetHeight = parentBoundingRect.height - 8
-              const entryOffsetHeight = (
-                entryBoundingRect.height
-                + (entryBoundingRect.y - parentBoundingRect.y)
-                - 8
-              )
-
-              const dividedWidth = Math.floor(entryOffsetWidth/parentOffsetWidth)
-              const dividedHeight = Math.floor(entryOffsetHeight/parentOffsetHeight)
-
-              const width = ((parentBoundingRect.width * (dividedWidth + 1)) - 8) + 'px'
-              const height = ((parentBoundingRect.height * (dividedHeight + 1)) - 8) + 'px'
-
-              if (dividedWidth > 0 && (parentBoundingRect.width * (dividedWidth+1))+'px' > width) {
-                //event.target.style.width = width
-              }
-
-              if (dividedHeight > 0 && (parentBoundingRect.height * (dividedHeight+1))+'px' > height) {
-                //event.target.style.height = height
-              }
-            }
-
-            //item.addEventListener('click', hndRsz, false)
-          }
-        }, 0)
-
-      } else {
-        console.warn('ResizeObserver is not supported by this browser.')
-      }
-
-      setState({ ...state, handlerRegistrated: true })
+    if (!window.ResizeObserver) {
+      console.warn('ResizeObserver is not supported by this browser.')
+      return
     }
-  }, [
-    tableContainerRef.current,
-    state.handlerRegistrated,
-    tableContainerRef
-      ?.current
-      ?.getElementsByClassName('resizable-item')
-  ])
-  
+
+    const applySpan = (item) => {
+      const cell = item.closest('.MuiTableCell-root')
+      if (!cell) return
+
+      const cellRect = cell.getBoundingClientRect()
+      if (cellRect.width <= 0) return
+
+      const itemRect = item.getBoundingClientRect()
+      const span = Math.min(
+        7,
+        Math.max(1, Math.round((itemRect.right - cellRect.left) / cellRect.width))
+      )
+
+      item.style.width = `calc(${span} * 100% - 8px)`
+    }
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        applySpan(entry.target)
+      }
+    })
+
+    for (const item of resizableItems) {
+      resizeObserver.observe(item)
+      const cell = item.closest('.MuiTableCell-root')
+      if (cell) resizeObserver.observe(cell)
+    }
+
+    return () => resizeObserver.disconnect()
+  }, [rows])
+
   return (
     <TableContainer
       component={Paper}
