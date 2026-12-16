@@ -36,7 +36,7 @@
   ],
   "scripts": {
     "build": "tsdown && cp types/index.d.ts dist/index.d.ts && cp types/index.d.cts dist/index.d.cts",
-    "dev": "tsdown --watch",
+    "dev": "tsdown --watch --no-clean",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint src locales",
     "test": "bun test --preload ../../../test-setup.ts"
