@@ -27,5 +27,14 @@
   "allDay": "All day",
   "delete": "Delete",
   "group": "Group",
-  "description": "Description"
+  "description": "Description",
+  "tableLabel": "Schedule",
+  "lineSummaryOne": "{count} event on this timeline",
+  "lineSummaryMany": "{count} events on this timeline",
+  "menu": "Actions",
+  "close": "Close",
+  "readEvents": "Read events",
+  "refresh": "Refresh",
+  "export": "Export",
+  "print": "Print"
 }

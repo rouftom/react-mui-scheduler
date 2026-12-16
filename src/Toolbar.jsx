@@ -98,7 +98,7 @@ function SchedulerToolbar(props) {
     size: 'medium',
     edge: 'start',
     color: 'inherit',
-    'aria-label': 'menu'
+    'aria-label': t('menu')
   }
 
   const showDatePicker = toolbarProps.showDatePicker !== false
@@ -107,19 +107,19 @@ function SchedulerToolbar(props) {
 
   const menus = [
     {
-      label: 'Read events',
+      label: t('readEvents'),
       icon: <PlayCircleOutlinedIcon fontSize="small" />
     },
     {
-      label: 'Refresh',
+      label: t('refresh'),
       icon: <AutorenewIcon fontSize="small" />
     },
     {
-      label: 'Export',
+      label: t('export'),
       icon: <ArchiveIcon fontSize="small" />
     },
     {
-      label: 'Print',
+      label: t('print'),
       icon: <LocalPrintshopIcon fontSize="small" />
     }
   ]
@@ -386,7 +386,7 @@ function SchedulerToolbar(props) {
               action={
                 AlertProps?.showActionButton !== false ? (
                   <IconButton
-                    aria-label="close"
+                    aria-label={t('close')}
                     color="inherit"
                     size="small"
                     onClick={handleCloseAlert}

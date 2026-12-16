@@ -295,7 +295,7 @@ function MonthModeView (props) {
     >
       <Table
         size="small"
-        aria-label="simple table"
+        aria-label={t('tableLabel')}
         stickyHeader
         sx={{
           width: '100%',

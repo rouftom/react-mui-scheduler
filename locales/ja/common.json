@@ -27,5 +27,14 @@
   "allDay": "終日",
   "delete": "削除",
   "group": "グループ",
-  "description": "説明"
+  "description": "説明",
+  "tableLabel": "予定表",
+  "lineSummaryOne": "このタイムラインに {count} 件の予定",
+  "lineSummaryMany": "このタイムラインに {count} 件の予定",
+  "menu": "操作",
+  "close": "閉じる",
+  "readEvents": "予定を読み込む",
+  "refresh": "更新",
+  "export": "エクスポート",
+  "print": "印刷"
 }

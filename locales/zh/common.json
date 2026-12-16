@@ -27,5 +27,14 @@
   "allDay": "全天",
   "delete": "删除",
   "group": "分组",
-  "description": "描述"
+  "description": "描述",
+  "tableLabel": "日程",
+  "lineSummaryOne": "此时间轴上有 {count} 个事件",
+  "lineSummaryMany": "此时间轴上有 {count} 个事件",
+  "menu": "操作",
+  "close": "关闭",
+  "readEvents": "读取事件",
+  "refresh": "刷新",
+  "export": "导出",
+  "print": "打印"
 }

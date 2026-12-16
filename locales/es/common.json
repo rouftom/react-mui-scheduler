@@ -27,5 +27,14 @@
   "allDay": "Todo el día",
   "delete": "Eliminar",
   "group": "Grupo",
-  "description": "Descripción"
+  "description": "Descripción",
+  "tableLabel": "Agenda",
+  "lineSummaryOne": "{count} evento en esta línea de tiempo",
+  "lineSummaryMany": "{count} eventos en esta línea de tiempo",
+  "menu": "Acciones",
+  "close": "Cerrar",
+  "readEvents": "Leer eventos",
+  "refresh": "Actualizar",
+  "export": "Exportar",
+  "print": "Imprimir"
 }

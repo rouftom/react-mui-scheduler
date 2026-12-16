@@ -11,8 +11,8 @@ import zh from './zh/common.json'
 
 /**
  * Dictionnaires embarqués. Ajouter une langue = un fichier JSON + une entrée ici.
- * Aucune dépendance à i18next : plus de singleton, plus de localStorage au render
- * (voir l'issue #17) et les messages sont surchargeables par l'appelant (#15).
+ * Aucune dépendance à i18next : pas de singleton, pas de localStorage au render,
+ * et les messages sont surchargeables par l'appelant.
  */
 const dictionaries = { ar, de, en, es, fr, ja, ko, zh }
 
@@ -32,17 +32,28 @@ export function getMessages(locale) {
   return dictionaries[normalize(locale)] || dictionaries.en
 }
 
+const INTERPOLATION = /\{(\w+)\}/g
+
 /**
  * Crée la fonction de traduction utilisée par le scheduler.
+ *
+ * Ordre de résolution : surcharges de l'appelant, dictionnaire de la locale,
+ * anglais, clé brute. Les jetons `{count}` ou `{limit}` sont remplacés.
  * @param {string} [locale]
  * @param {Record<string, string>} [overrides] messages fournis par l'appelant
- * @returns {(key: string) => string}
+ * @returns {(key: string, values?: Record<string, string | number>) => string}
  */
 export function createTranslator(locale, overrides) {
   const messages = { ...getMessages(locale), ...(overrides || {}) }
 
-  return function t(key) {
-    return messages[key] ?? dictionaries.en[key] ?? key
+  return function t(key, values) {
+    const template = messages[key] ?? dictionaries.en[key] ?? key
+
+    if (!values) return template
+
+    return template.replace(INTERPOLATION, (match, name) =>
+      name in values ? String(values[name]) : match
+    )
   }
 }
 

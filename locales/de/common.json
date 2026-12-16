@@ -27,5 +27,14 @@
   "allDay": "Ganztägig",
   "delete": "Löschen",
   "group": "Gruppe",
-  "description": "Beschreibung"
+  "description": "Beschreibung",
+  "tableLabel": "Terminplan",
+  "lineSummaryOne": "{count} Termin in dieser Zeitleiste",
+  "lineSummaryMany": "{count} Termine in dieser Zeitleiste",
+  "menu": "Aktionen",
+  "close": "Schließen",
+  "readEvents": "Termine lesen",
+  "refresh": "Aktualisieren",
+  "export": "Exportieren",
+  "print": "Drucken"
 }

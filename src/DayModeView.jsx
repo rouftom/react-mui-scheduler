@@ -23,6 +23,7 @@ import {
 } from 'date-fns'
 import EventItem from "./EventItem.jsx"
 import DateFnsLocaleContext from "../locales/dateFnsContext"
+import { useTranslator } from "../locales/i18n.js"
 import {
   formatHourInput, parseDateTimeInput, parseHourInput, shiftDateInput, toDateInput
 } from './hours.js'
@@ -89,6 +90,7 @@ function DayModeView (props) {
     onEventsChange
   } = props
   const theme = useTheme()
+  const t = useTranslator()
   const [state, setState] = useState({columns, rows})
   
   /**
@@ -274,7 +276,7 @@ function DayModeView (props) {
     >
       <Table
         size="small"
-        aria-label="simple table"
+        aria-label={t('tableLabel')}
         stickyHeader
         sx={{ width: '100%', minWidth: options.minWidth || 540 }}
       >
@@ -304,7 +306,10 @@ function DayModeView (props) {
                 >
                   <Tooltip
                     placement="right"
-                    title={`${lineTasks} event${lineTasks > 1 ? 's' : ''} on this week timeline`}
+                    title={t(
+                      lineTasks > 1 ? 'lineSummaryMany' : 'lineSummaryOne',
+                      {count: lineTasks}
+                    )}
                   >
                     <StyledTableCell
                       scope="row" align="center"
