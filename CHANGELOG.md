@@ -1,4 +1,43 @@
 
+
+## 3.1.0
+
+### Minor Changes
+
+- 9c638ea: Affiche les participants d'un événement (`event.attendees`) en `AvatarGroup`
+  dans la carte et les vues, avec pastilles d'initiales quand il n'y a pas de
+  photo. En vue mois, le clic sur une tâche remonte enfin `onTaskClick` : il
+  était commenté, seules les vues semaine et jour répondaient.
+- 43b6472: Ajoute `EventEditorDialog` : formulaire contrôlé avec validation (titre, date
+  réelle, fin postérieure au début), date et heure pour **chaque** borne (une
+  tâche peut finir le lendemain), parsing des heures `09:00` / `9:00 pm` /
+  `09:00 AM`, `Date` acceptée en entrée et slots `header` / `fields` / `footer`.
+  `onSubmit` remonte `date`, `endDate`, `startHour`, `endHour` et les `Date`
+  parsées. Les helpers `toDateInput`, `parseHourInput`, `formatHourInput` et
+  `parseDateTimeInput` sont exportés.
+  
+  Remplace le `ToggleButtonGroup` Mois/Semaine/Jour/Chronologie par un `Select`
+  non natif avec icône et texte, et ajoute les libellés du dialogue aux 8 locales.
+  
+  La vue mois affiche une tâche sur chaque jour couvert par `date` → `endDate`.
+- Première version publiée sur MUI v9 et React 19 (jusqu'ici 3.0.0 n'était pas
+  publiée, npm restant à 2.0.4) : `Hidden` remplacé par `sx display`, `Grid`
+  `size`, `DateCalendar`/`AdapterDateFns` via `@mui/x-date-pickers` (plus de
+  `@mui/lab`), `MenuListProps` → `slotProps.list`, timeline maison, i18n interne
+  aux 8 locales (plus d'i18next ni de `localStorage`), `defaultProps` remplacés
+  par la destructuration, build tsdown (ESM + CJS + types) et types publics
+  manuels.
+
+### Patch Changes
+
+- 696455c: Recalcule la grille de la vue courante quand les événements changent : un
+  événement créé, édité (nouvelle date de fin) ou supprimé apparaît ou disparaît
+  sans attendre un changement de vue ou de date.
+- 992b2f6: Corrige le débordement horizontal de la vue mois après le repli d'un panneau :
+  la largeur d'un événement étiré sur plusieurs colonnes est exprimée en
+  pourcentage de la cellule (bornée à sept colonnes) et recalculée quand la
+  cellule change de taille, au lieu de rester un `width` en pixels calculé pour
+  la largeur précédente.
 # Change Log
 All notable changes to this project will be documented in this file.
 
