@@ -53,7 +53,8 @@ function Wrapper() {
     toolbarProps: {
       showSearchBar: true,
       showSwitchModeButtons: true,
-      showDatePicker: true
+      showDatePicker: true,
+      showOptions: true
     }
   })
 
@@ -219,6 +220,36 @@ screens.
 | showSearchBar         | boolean | `true`  | Show or hide the search bar                                 | `true`, `false` |
 | showSwitchModeButtons | boolean | `true`  | Show or hide the view mode switcher (icon + label `Select`) | `true`, `false` |
 | showDatePicker        | boolean | `true`  | Show or hide the date picker buttons                        | `true`, `false` |
+| showOptions           | boolean | `true`  | Show or hide the options menu (export CSV/PDF, print)        | `true`, `false` |
+
+## Options menu and export
+
+When `toolbarProps.showOptions` is not `false`, the toolbar renders an options
+menu with **Export CSV**, **Export PDF** and **Print**. Exports happen in the
+browser with no extra dependency:
+
+```ts
+import {
+  eventsToCsv,
+  eventsToPdf,
+  downloadEventsCsv,
+  downloadEventsPdf
+} from 'react-mui-scheduler'
+
+const csv = eventsToCsv(events) // RFC 4180, CRLF line endings
+const pdf = eventsToPdf(events, { title: 'Agenda' }) // Uint8Array (A4, Helvetica)
+downloadEventsCsv(events, 'agenda.csv')
+downloadEventsPdf(events, { title: 'Agenda' }, 'agenda.pdf')
+```
+
+The PDF writer paginates long lists and approximates characters outside the
+WinAnsi set (Latin accents are preserved). Labels of the menu follow the
+scheduler locale (`options`, `exportCsv`, `exportPdf`, `print`) and can be
+overridden through `messages`.
+
+TypeScript declarations are bundled with the package (`dist/index.d.ts` and
+`dist/index.d.cts`): `SchedulerProps`, `SchedulerEvent`, `EventEditorDialogProps`
+and the export helpers are exported with their types.
 
 ## Event editor dialog
 
@@ -290,21 +321,18 @@ bounds from `event.start` / `event.end` when they are `Date`s.
 
 <a href="https://www.buymeacoffee.com/Lnp9rkM" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 40px !important;width: 180px !important;" ></a>
 
-- Btc address: `bc1qettgagenn9nc8ks7ghntjfme96yvvkfhntk774`
-
-- Eth address: `0xB0413d8D0336E263e289A915c383e152155881E0`
 
 ## 🔥 Some features to add in next releases
 
 - ✅ Week, day and timeline mode switch view
 
-- 👉 Option menu
+- ✅ Option menu
 
-- 👉 Export events as PDF and CSV
+- ✅ Export events as PDF and CSV
 
 - ✅ Internationalization
 
-- 👉 Typescript support
+- ✅ Typescript support
 
 - ✅ Display style customization
 
