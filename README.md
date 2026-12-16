@@ -226,16 +226,17 @@ const [editor, setEditor] = useState(null)
   locale="fr"
   onClose={() => setEditor(null)}
   onSubmit={draft => {
-    // draft.date (yyyy-MM-dd), draft.startHour / draft.endHour (hh:mm AM/PM)
+    // draft.date / draft.endDate (yyyy-MM-dd),
+    // draft.startHour / draft.endHour (hh:mm AM/PM),
     // plus parsed draft.start / draft.end as Date
   }}
   onDelete={event => remove(event.id)}
 />
 ```
 
-- date and time are split per bound (`type="date"` + `type="time"`), so the
-  fields no longer overflow horizontally; the dialog is `fullWidth` and follows
-  `maxWidth`;
+- each bound carries its own date and time (`type="date"` + `type="time"`), so
+  an event can start one evening and end the next morning; the dialog is
+  `fullWidth` and follows `maxWidth`;
 - validation: non-empty label, real calendar date (`2026-02-31` is rejected),
   end strictly after start — messages come from the 8 bundled locales;
 - hours accept `09:00`, `9:00 pm`, `09:00 AM` and `Date`; `onSubmit` returns the
@@ -248,6 +249,10 @@ const [editor, setEditor] = useState(null)
 
 Date-based events are accepted too: a `Date` in `event.date` (month view) is
 normalised for the input, so the same event can move between views.
+
+Multi-day events carry `date` (first day) and `endDate` (last day): the month
+grid shows the event on every day it covers, and the dialog pre-fills both
+bounds from `event.start` / `event.end` when they are `Date`s.
 
 ## Methods
 

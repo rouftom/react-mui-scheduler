@@ -25,6 +25,45 @@ import {ar, de, enAU, es, fr, ja, ko, ru, zhCN} from "date-fns/locale"
 
 
 /**
+ * Bornes réelles d'un événement.
+ *
+ * Le modèle v2 ne porte qu'une `date` et deux libellés d'heure ; une tâche qui
+ * s'étale sur plusieurs jours ajoute `endDate`. Les événements `start`/`end`
+ * en `Date` (déjà parsés par l'éditeur) gagnent sur ces champs.
+ */
+const eventSpan = event => {
+  const rawStart = (
+    event?.start instanceof Date && !Number.isNaN(event.start.getTime())
+      ? event.start
+      : typeof event?.date === 'string'
+        ? parse(event.date.slice(0, 10), 'yyyy-MM-dd', new Date())
+        : null
+  )
+  if (!rawStart || Number.isNaN(rawStart.getTime())) return null
+  const rawEnd = (
+    event?.end instanceof Date && !Number.isNaN(event.end.getTime())
+      ? event.end
+      : typeof event?.endDate === 'string'
+        ? parse(event.endDate.slice(0, 10), 'yyyy-MM-dd', new Date())
+        : rawStart
+  )
+  const end = (
+    rawEnd && !Number.isNaN(rawEnd.getTime()) && rawEnd >= rawStart
+      ? rawEnd
+      : rawStart
+  )
+  return { start: rawStart, end }
+}
+
+/** Vrai quand l'événement couvre la journée, début et fin compris. */
+const eventCoversDay = (event, day) => {
+  const span = eventSpan(event)
+  if (!span) return false
+  const target = startOfDay(day)
+  return startOfDay(span.start) <= target && target <= startOfDay(span.end)
+}
+
+/**
  * @name Scheduler
  * @description
  * @param props
@@ -119,7 +158,7 @@ function Scheduler(props) {
       headerClassName: 'scheduler-theme--header'
     }))
   }
-  
+
   /**
    * @name getMonthRows
    * @description
@@ -149,12 +188,7 @@ function Scheduler(props) {
           {days: monthStartDay - i + (startOnSunday ? 1 : 0)}
         )
         let day = parseInt(format(subDate, 'dd'))
-        let data = events.filter((event) => (
-          isSameDay(
-            subDate, 
-            parse(event?.date, 'yyyy-MM-dd', new Date())
-          )
-        ))
+        let data = events.filter(event => eventCoversDay(event, subDate))
         daysBefore.push({
           id: `day_-${day}`,
           day: day,
@@ -166,9 +200,7 @@ function Scheduler(props) {
       for (let i = 6; i > 0; i--) {
         let subDate = sub(monthStartDate, {days: i})
         let day = parseInt(format(subDate, 'dd'))
-        let data = events.filter((event) => (
-          isSameDay(subDate, parse(event?.date, 'yyyy-MM-dd', new Date()))
-        ))
+        let data = events.filter(event => eventCoversDay(event, subDate))
         daysBefore.push({
           id: `day_-${day}`,
           day: day,
@@ -199,12 +231,7 @@ function Scheduler(props) {
           'dd-MMMM-yyyy', 
           new Date()
         )
-        let data = events.filter((event) => (
-          isSameDay(
-            date,
-             parse(event?.date, 'yyyy-MM-dd', new Date())
-          )
-        ))
+        let data = events.filter(event => eventCoversDay(event, date))
         obj.push({
           id: `day_-${dateDay}`,
           date, 
@@ -235,12 +262,7 @@ function Scheduler(props) {
         addDate = add(addDate, { days: 1 })
         let d = format(addDate, 'dd')
         // eslint-disable-next-line
-        let data = events.filter((event) => (
-          isSameDay(
-            addDate, 
-            parse(event?.date, 'yyyy-MM-dd', new Date())
-          )
-        ))
+        let data = events.filter(event => eventCoversDay(event, addDate))
         lastDaysData.push({ 
           id: `day_-${d}`, 
           date: addDate, 
@@ -472,6 +494,9 @@ function Scheduler(props) {
     // eslint-disable-next-line
   }, [
     mode,
+    // La grille se recalcule quand les événements changent : création,
+    // édition d'une date de fin, suppression.
+    events,
     weekDays,
     daysInMonth, 
     selectedDay, 

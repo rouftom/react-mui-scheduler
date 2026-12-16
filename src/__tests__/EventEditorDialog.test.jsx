@@ -67,7 +67,7 @@ describe('EventEditorDialog — formulaire', () => {
     expect(screen.getByRole('alert').textContent).toBe('A title is required.')
   })
 
-  test('préremplit une date Date et les heures de la lib', () => {
+  test('préremplit les dates et heures de la lib', () => {
     renderDialog({
       event: {
         id: 1,
@@ -79,9 +79,10 @@ describe('EventEditorDialog — formulaire', () => {
     })
 
     expect(screen.getByLabelText('Title').value).toBe('Consultation')
-    expect(screen.getByLabelText('Date').value).toBe('2026-12-01')
-    expect(screen.getByLabelText('Start').value).toBe('04:00')
-    expect(screen.getByLabelText('End').value).toBe('05:00')
+    expect(screen.getAllByLabelText('Date')[0].value).toBe('2026-12-01')
+    expect(screen.getAllByLabelText('Date')[1].value).toBe('2026-12-01')
+    expect(screen.getAllByLabelText('Time')[0].value).toBe('04:00')
+    expect(screen.getAllByLabelText('Time')[1].value).toBe('05:00')
   })
 
   test('remonte le brouillon validé au format de la lib', () => {
@@ -92,22 +93,55 @@ describe('EventEditorDialog — formulaire', () => {
     fireEvent.change(screen.getByLabelText('Title'), {
       target: { value: '  Consultation  ' }
     })
-    fireEvent.change(screen.getByLabelText('Date'), {
+    fireEvent.change(screen.getAllByLabelText('Date')[0], {
       target: { value: '2026-12-16' }
     })
-    fireEvent.change(screen.getByLabelText('Start'), {
+    fireEvent.change(screen.getAllByLabelText('Date')[1], {
+      target: { value: '2026-12-16' }
+    })
+    fireEvent.change(screen.getAllByLabelText('Time')[0], {
       target: { value: '09:05' }
     })
-    fireEvent.change(screen.getByLabelText('End'), {
+    fireEvent.change(screen.getAllByLabelText('Time')[1], {
       target: { value: '10:30' }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(drafts).toHaveLength(1)
     expect(drafts[0].label).toBe('Consultation')
+    expect(drafts[0].date).toBe('2026-12-16')
+    expect(drafts[0].endDate).toBe('2026-12-16')
     expect(drafts[0].startHour).toBe('09:05 AM')
     expect(drafts[0].endHour).toBe('10:30 AM')
     expect(drafts[0].start.getHours()).toBe(9)
+  })
+
+  test('accepte une tâche qui finit le lendemain', () => {
+    const drafts = []
+
+    renderDialog({ onSubmit: draft => drafts.push(draft) })
+
+    fireEvent.change(screen.getByLabelText('Title'), {
+      target: { value: 'Garde de nuit' }
+    })
+    fireEvent.change(screen.getAllByLabelText('Date')[0], {
+      target: { value: '2026-12-16' }
+    })
+    fireEvent.change(screen.getAllByLabelText('Time')[0], {
+      target: { value: '22:00' }
+    })
+    fireEvent.change(screen.getAllByLabelText('Date')[1], {
+      target: { value: '2026-12-17' }
+    })
+    fireEvent.change(screen.getAllByLabelText('Time')[1], {
+      target: { value: '02:00' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(drafts).toHaveLength(1)
+    expect(drafts[0].end.getTime()).toBeGreaterThan(drafts[0].start.getTime())
+    expect(drafts[0].endDate).toBe('2026-12-17')
+    expect(drafts[0].end.getDate()).toBe(17)
   })
 
   test('refuse une fin antérieure au début', () => {
@@ -118,7 +152,7 @@ describe('EventEditorDialog — formulaire', () => {
     fireEvent.change(screen.getByLabelText('Title'), {
       target: { value: 'Consultation' }
     })
-    fireEvent.change(screen.getByLabelText('End'), {
+    fireEvent.change(screen.getAllByLabelText('Time')[1], {
       target: { value: '08:00' }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))

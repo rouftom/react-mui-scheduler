@@ -100,23 +100,52 @@ export function parseDateTimeInput(dateValue, timeValue) {
   return overflow ? null : parsed
 }
 
+const isDate = value => value instanceof Date && isValid(value)
+
+/** Date longue localisée d'un champ `yyyy-MM-dd`. */
+const formatLongDate = (value, locale) => {
+  const parsed = parse(value, 'yyyy-MM-dd', new Date())
+
+  if (!isValid(parsed)) return value
+
+  return parsed.toLocaleDateString(locale || undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
+}
+
 const emptyFields = (date = new Date()) => ({
   label: '',
-  date: toDateInput(date),
+  startDate: toDateInput(date),
   startTime: '09:00',
+  endDate: toDateInput(date),
   endTime: '10:00',
   groupLabel: '',
   description: ''
 })
 
+/**
+ * Champs du formulaire à partir d'un événement de la lib.
+ *
+ * `date` reste la date de début (modèle v2), `endDate` porte la fin quand la
+ * tâche s'étale sur plusieurs jours ; `start`/`end` en `Date` gagnent sur les
+ * libellés d'heure. Une tâche d'un seul jour garde la même date des deux côtés.
+ */
 const fieldsFromEvent = event => {
   if (!event) return emptyFields()
 
+  const start = isDate(event.start) ? event.start : null
+  const end = isDate(event.end) ? event.end : null
+  const startDate = toDateInput(start ?? event.date)
+
   return {
     label: event.label ?? '',
-    date: toDateInput(event.date),
-    startTime: parseHourInput(event.startHour, '09:00'),
-    endTime: parseHourInput(event.endHour, '10:00'),
+    startDate,
+    startTime: parseHourInput(start ?? event.startHour, '09:00'),
+    endDate: toDateInput(end ?? event.endDate ?? event.date, start),
+    endTime: parseHourInput(end ?? event.endHour, '10:00'),
     groupLabel: event.groupLabel ?? '',
     description: event.description ?? ''
   }
@@ -185,15 +214,17 @@ export default function EventEditorDialog({
 
   const submit = () => {
     const next = {}
-    const start = parseDateTimeInput(fields.date, fields.startTime)
-    const end = parseDateTimeInput(fields.date, fields.endTime)
+    const start = parseDateTimeInput(fields.startDate, fields.startTime)
+    const end = parseDateTimeInput(fields.endDate, fields.endTime)
 
     if (!fields.label.trim()) next.label = t('titleRequired')
-    if (!start) next.date = t('invalidDate')
-    if (!end) next.endTime = t('invalidDate')
+    if (!start) next.startDate = t('invalidDate')
+    if (!end) next.endDate = t('invalidDate')
 
-    if (!next.date && !next.endTime && start && end) {
-      if (end.getTime() <= start.getTime()) next.endTime = t('endBeforeStart')
+    // Début et fin portent chacun leur date : une tâche peut commencer un
+    // soir et finir le lendemain, seule la chronologie compte.
+    if (!next.startDate && !next.endDate && start && end) {
+      if (end.getTime() <= start.getTime()) next.endDate = t('endBeforeStart')
     }
 
     setErrors(next)
@@ -202,7 +233,8 @@ export default function EventEditorDialog({
 
     onSubmit({
       label: fields.label.trim(),
-      date: fields.date,
+      date: fields.startDate,
+      endDate: fields.endDate,
       startHour: formatHourInput(fields.startTime),
       endHour: formatHourInput(fields.endTime),
       groupLabel: fields.groupLabel.trim(),
@@ -247,14 +279,14 @@ export default function EventEditorDialog({
         {slots.fields ? (
           <>
             {slots.fields(context)}
-            {errors.label || errors.date || errors.endTime ? (
+            {errors.label || errors.startDate || errors.endDate ? (
               <Typography
                 role="alert"
                 variant="caption"
                 color="error"
                 sx={{ display: 'block', mt: 1 }}
               >
-                {errors.label ?? errors.date ?? errors.endTime}
+                {errors.label ?? errors.startDate ?? errors.endDate}
               </Typography>
             ) : null}
           </>
@@ -273,50 +305,73 @@ export default function EventEditorDialog({
               }
             />
 
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField
-                size="small"
-                type="date"
-                fullWidth
-                label={t('date')}
-                value={fields.date}
-                error={Boolean(errors.date)}
-                helperText={errors.date}
-                slotProps={{
-                  inputLabel: { shrink: true },
-                  formHelperText: { role: 'alert' }
-                }}
-                onChange={changeEvent =>
-                  setField('date', changeEvent.target.value)
-                }
-              />
-              <TextField
-                size="small"
-                type="time"
-                fullWidth
-                label={t('start')}
-                value={fields.startTime}
-                slotProps={{ inputLabel: { shrink: true } }}
-                onChange={changeEvent =>
-                  setField('startTime', changeEvent.target.value)
-                }
-              />
-              <TextField
-                size="small"
-                type="time"
-                fullWidth
-                label={t('end')}
-                value={fields.endTime}
-                error={Boolean(errors.endTime)}
-                helperText={errors.endTime}
-                slotProps={{
-                  inputLabel: { shrink: true },
-                  formHelperText: { role: 'alert' }
-                }}
-                onChange={changeEvent =>
-                  setField('endTime', changeEvent.target.value)
-                }
-              />
+            <Stack spacing={1.5}>
+              <Typography variant="caption" color="text.secondary">
+                {t('start')}
+              </Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  size="small"
+                  type="date"
+                  fullWidth
+                  label={t('date')}
+                  value={fields.startDate}
+                  error={Boolean(errors.startDate)}
+                  helperText={errors.startDate}
+                  slotProps={{
+                    inputLabel: { shrink: true },
+                    formHelperText: { role: 'alert' }
+                  }}
+                  onChange={changeEvent =>
+                    setField('startDate', changeEvent.target.value)
+                  }
+                />
+                <TextField
+                  size="small"
+                  type="time"
+                  fullWidth
+                  label={t('time')}
+                  value={fields.startTime}
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  onChange={changeEvent =>
+                    setField('startTime', changeEvent.target.value)
+                  }
+                />
+              </Stack>
+
+              <Typography variant="caption" color="text.secondary">
+                {t('end')}
+              </Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  size="small"
+                  type="date"
+                  fullWidth
+                  label={t('date')}
+                  value={fields.endDate}
+                  error={Boolean(errors.endDate)}
+                  helperText={errors.endDate}
+                  slotProps={{
+                    inputLabel: { shrink: true },
+                    formHelperText: { role: 'alert' }
+                  }}
+                  onChange={changeEvent =>
+                    setField('endDate', changeEvent.target.value)
+                  }
+                />
+                <TextField
+                  size="small"
+                  type="time"
+                  fullWidth
+                  label={t('time')}
+                  value={fields.endTime}
+                  error={Boolean(errors.endDate)}
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  onChange={changeEvent =>
+                    setField('endTime', changeEvent.target.value)
+                  }
+                />
+              </Stack>
             </Stack>
 
             <TextField
@@ -339,19 +394,11 @@ export default function EventEditorDialog({
               }
             />
 
-            {fields.date && fields.startTime && fields.endTime ? (
+            {fields.startDate && fields.endDate ? (
               <Typography variant="caption" color="text.secondary">
-                {parse(
-                  fields.date,
-                  'yyyy-MM-dd',
-                  new Date()
-                ).toLocaleDateString(locale || undefined, {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric'
-                })}{' '}
-                · {formatHourInput(fields.startTime)} –{' '}
+                {formatLongDate(fields.startDate, locale)} ·{' '}
+                {formatHourInput(fields.startTime)} –{' '}
+                {formatLongDate(fields.endDate, locale)} ·{' '}
                 {formatHourInput(fields.endTime)}
               </Typography>
             ) : null}
