@@ -196,7 +196,7 @@ function MonthModeView (props) {
 
             switch (event.detail) {
               case 1: {
-                //handleTaskClick(event, task)
+                handleTaskClick(event, task)
                 break
               }
               default: {
