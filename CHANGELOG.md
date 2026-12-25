@@ -1,5 +1,15 @@
 
 
+## 3.4.0
+
+### Minor Changes
+
+- e8905fd: Signale le jour courant et l'heure courante dans les vues semaine et jour : la
+  date du jour est mise en avant dans l'en-tête et une ligne rouge avec une
+  pastille marque l'instant présent dans sa colonne, rafraîchie toutes les 30
+  secondes. Le repère suit `startHour`/`endHour` et disparaît quand aujourd'hui
+  n'est pas affiché.
+
 ## 3.3.0
 
 ### Minor Changes
