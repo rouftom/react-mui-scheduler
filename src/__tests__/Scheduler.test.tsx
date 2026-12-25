@@ -165,6 +165,39 @@ describe('Scheduler (MUI v9)', () => {
     ).toBe('false')
   })
 
+  test('marque le jour courant et l’heure courante en vue semaine', () => {
+    renderScheduler({ options: { defaultMode: 'week' } })
+
+    const today = new Date()
+    const badges = [
+      ...document.querySelectorAll<HTMLElement>('[data-current-day]')
+    ]
+
+    // Une seule colonne porte la pastille, c'est celle d'aujourd'hui.
+    expect(badges).toHaveLength(1)
+    expect(badges[0].textContent).toBe(format(today, 'MM/dd'))
+
+    const markers = [
+      ...document.querySelectorAll<HTMLElement>('[data-now-indicator]')
+    ]
+
+    expect(markers).toHaveLength(1)
+
+    // La ligne tombe dans la bande de 30 minutes qui contient l'instant
+    // courant, donc entre 0 et 100 % de sa hauteur.
+    const top = parseFloat(markers[0].style.top)
+
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(top).toBeLessThan(100)
+  })
+
+  test('marque aussi l’heure courante en vue jour', () => {
+    renderScheduler({ options: { defaultMode: 'day' } })
+
+    expect(document.querySelectorAll('[data-current-day]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-now-indicator]')).toHaveLength(1)
+  })
+
   test('affiche les événements du mois courant', () => {
     const today = new Date()
     const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-15`

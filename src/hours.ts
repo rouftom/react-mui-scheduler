@@ -102,3 +102,38 @@ export function shiftDateInput(value: string, days: number): string {
 
   return format(add(parsed, { days }), 'yyyy-MM-dd')
 }
+
+/** Minutes écoulées depuis minuit, secondes comprises (0 - 1440). */
+export function minutesOfDay(date: Date): number {
+  return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60
+}
+
+/**
+ * Position (0 - 1) de l'instant courant dans une ligne horaire.
+ *
+ * `rowLabel` est l'heure de début de la ligne (`12:00 AM`, `09:30 AM`) et
+ * `slotMinutes` sa durée. Renvoie `null` quand l'instant courant tombe hors de
+ * la ligne : la ligne rouge ne se dessine que dans la bande qui le contient.
+ */
+export function nowSlotOffset(
+  now: Date,
+  rowLabel?: string | number | null,
+  slotMinutes = 30
+): number | null {
+  if (rowLabel == null || rowLabel === '') return null
+
+  const label = String(rowLabel)
+
+  // Les libellés internes sont produits par `formatHourInput` ; toute autre
+  // forme est ignorée plutôt que ramenée à l'heure de repli de
+  // `parseHourInput`, qui placerait la ligne au mauvais endroit.
+  if (!/^\d{1,2}:\d{2}\s*([ap]\.?m\.?)?$/i.test(label.trim())) return null
+
+  const [hours, minutes] = parseHourInput(label).split(':').map(Number)
+  const start = hours * 60 + minutes
+  const current = minutesOfDay(now)
+
+  if (current < start || current >= start + slotMinutes) return null
+
+  return (current - start) / slotMinutes
+}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { DragEvent, MouseEvent } from 'react'
 import { useTheme, styled } from '@mui/material/styles'
 import {
+  Box,
   Paper,
   Table,
   Tooltip,
@@ -18,12 +19,16 @@ import {
   format,
   parse,
   differenceInMinutes,
-  differenceInCalendarDays
+  differenceInCalendarDays,
+  isSameDay
 } from 'date-fns'
 import EventItem from './EventItem'
+import NowIndicator from './NowIndicator'
+import { useNow } from './useNow'
 import { useTranslator } from '../locales/i18n'
 import {
   formatHourInput,
+  nowSlotOffset,
   parseDateTimeInput,
   parseHourInput,
   shiftDateInput,
@@ -138,7 +143,12 @@ function DayModeView ({
 }: DayModeViewProps) {
   const theme = useTheme()
   const t = useTranslator()
+  const now = useNow()
   const [state, setState] = useState<DayState>({ columns, rows })
+
+  // Jour courant : pastille dans l'en-tête, ligne rouge à l'heure courante.
+  const isCurrentDay = (date?: Date) =>
+    date instanceof Date && isSameDay(date, now)
   
   /**
    * @name onCellDragOver
@@ -378,7 +388,29 @@ function DayModeView ({
                   align="center" colSpan={2}
                   key={`weekday-${column?.day}-${index}`}
                 >
-                  {column?.weekDay} {column?.month}/{column?.day}
+                  {column?.weekDay}{' '}
+                  <Box
+                    component="span"
+                    data-current-day={
+                      isCurrentDay(column?.date) ? '' : undefined
+                    }
+                    sx={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      height: 20,
+                      px: 0.75,
+                      borderRadius: 999,
+                      fontVariantNumeric: 'tabular-nums',
+                      ...(isCurrentDay(column?.date) && {
+                        bgcolor: 'primary.main',
+                        color: 'primary.contrastText',
+                        fontWeight: 600
+                      })
+                    }}
+                  >
+                    {column?.month}/{column?.day}
+                  </Box>
                 </StyledTableCell>
               ))
             }
@@ -418,6 +450,10 @@ function DayModeView ({
                     </StyledTableCell>
                   </Tooltip>
                   {row?.days?.map((day, dayIndex) => {
+                    const offset = isCurrentDay(day?.date)
+                      ? nowSlotOffset(now, row?.label)
+                      : null
+
                     return (
                       <StyledTableCell
                         key={day?.id}
@@ -425,7 +461,7 @@ function DayModeView ({
                         align="center"
                         component="th"
                         colSpan={2}
-                        sx={{ px: .3, py: .5 }}
+                        sx={{ px: .3, py: .5, position: 'relative' }}
                         onDragEnd={onCellDragEnd}
                         onDragOver={onCellDragOver}
                         onDragEnter={e => onCellDragEnter(e, row?.label, rowIndex, dayIndex)}
@@ -436,6 +472,9 @@ function DayModeView ({
                         {day && day.data.length > 0
                           ? renderTask(day.data, row?.label, rowIndex, dayIndex)
                           : null}
+                        {offset !== null ? (
+                          <NowIndicator offset={offset} />
+                        ) : null}
                       </StyledTableCell>
                     )
                   })}

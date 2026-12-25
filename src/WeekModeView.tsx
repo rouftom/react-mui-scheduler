@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { DragEvent, MouseEvent } from 'react'
 import { useTheme, styled } from '@mui/material/styles'
 import {
+  Box,
   Paper,
   Typography,
   Table,
@@ -18,11 +19,15 @@ import {
   add,
   parse,
   differenceInMinutes,
-  differenceInCalendarDays
+  differenceInCalendarDays,
+  isSameDay
 } from 'date-fns'
 import EventItem from './EventItem'
+import NowIndicator from './NowIndicator'
+import { useNow } from './useNow'
 import {
   formatHourInput,
+  nowSlotOffset,
   parseDateTimeInput,
   parseHourInput,
   shiftDateInput,
@@ -140,7 +145,13 @@ function WeekModeView ({
 }: WeekModeViewProps) {
   const theme = useTheme()
   const t = useTranslator()
+  const now = useNow()
   const [state, setState] = useState<WeekState>({ columns, rows })
+
+  // Colonnes et cellules du jour courant : l'en-tête reçoit une pastille et
+  // l'heure courante une ligne rouge dans la colonne.
+  const isCurrentDay = (date?: Date) =>
+    date instanceof Date && isSameDay(date, now)
 
   const onCellDragOver = (e: DragEvent<HTMLElement>) => {
     e.preventDefault()
@@ -347,7 +358,27 @@ function WeekModeView ({
                 align="center"
                 key={`weekday-${column?.day}-${index}`}
               >
-                {column?.weekDay} {column?.month}/{column?.day}
+                {column?.weekDay}{' '}
+                <Box
+                  component="span"
+                  data-current-day={isCurrentDay(column?.date) ? '' : undefined}
+                  sx={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    height: 20,
+                    px: 0.75,
+                    borderRadius: 999,
+                    fontVariantNumeric: 'tabular-nums',
+                    ...(isCurrentDay(column?.date) && {
+                      bgcolor: 'primary.main',
+                      color: 'primary.contrastText',
+                      fontWeight: 600
+                    })
+                  }}
+                >
+                  {column?.month}/{column?.day}
+                </Box>
               </StyledTableCell>
             ))}
           </StyledTableRow>
@@ -386,6 +417,10 @@ function WeekModeView ({
                     </StyledTableCell>
                   </Tooltip>
                   {row?.days?.map((day, dayIndex) => {
+                    const offset = isCurrentDay(day?.date)
+                      ? nowSlotOffset(now, row?.label)
+                      : null
+
                     return (
                       <StyledTableCell
                         key={day?.id}
@@ -394,6 +429,7 @@ function WeekModeView ({
                         component="th"
                         sx={{
                           px: .3, py: .5,
+                          position: 'relative',
                           //backgroundColor: (
                           //  state?.activeItem?.id === day?.id ? theme.palette.action.hover : 'inherit'
                           //)
@@ -412,6 +448,9 @@ function WeekModeView ({
                           rowIndex,
                           dayIndex
                         )}
+                        {offset !== null ? (
+                          <NowIndicator offset={offset} />
+                        ) : null}
                       </StyledTableCell>
                     )
                   })}
