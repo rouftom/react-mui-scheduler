@@ -42,6 +42,11 @@ export type SchedulerMode = 'month' | 'week' | 'day' | 'timeline'
 
 export interface SchedulerOptions {
   defaultMode?: SchedulerMode
+  /**
+   * Vues proposées dans le sélecteur, dans cet ordre. Absent : les quatre.
+   * `defaultMode` doit appartenir à cette liste, sinon la première vue gagne.
+   */
+  modes?: SchedulerMode[]
   /** `mon` (défaut) ou `sun`. */
   startWeekOn?: 'mon' | 'sun' | string
   transitionMode?: 'slide' | 'fade' | 'zoom'
@@ -137,9 +142,17 @@ export interface SchedulerEventsChange {
   (event: SchedulerEvent): void
 }
 
+export interface SchedulerModeChange {
+  (mode: SchedulerMode, previousMode: SchedulerMode): void
+}
+
+export interface SchedulerDateChange {
+  (date: Date, previousDate: Date): void
+}
+
 export interface SchedulerProps {
   events?: SchedulerEvent[]
-  /** Code de langue embarqué : `ar`, `de`, `en`, `es`, `fr`, `ja`, `ko`, `zh`. */
+  /** Code de langue embarqué : `ar`, `de`, `en`, `es`, `fr`, `ja`, `ko`, `pt`, `zh`. */
   locale?: string
   /** Surcharge des libellés de l'interface. */
   messages?: SchedulerMessages
@@ -148,12 +161,18 @@ export interface SchedulerProps {
   /** @deprecated Utiliser `sx` sur le conteneur. */
   PaperProps?: Record<string, unknown>
   toolbarProps?: SchedulerToolbarProps
+  /** Date affichée au premier rendu. Absent : aujourd'hui. */
+  defaultDate?: Date | string
   /** `true` pour le rendu historique (en-tête de tableau, icônes). */
   legacyStyle?: boolean
   preventDefaultOnSearch?: boolean
   onCellClick?: SchedulerCellClick
   onTaskClick?: SchedulerTaskClick
   onEventsChange?: SchedulerEventsChange
+  /** Changement de vue par l'utilisateur, avec la vue précédente. */
+  onModeChange?: SchedulerModeChange
+  /** Changement de date ou de mois, avec la date précédente. */
+  onDateChange?: SchedulerDateChange
   onSearchResult?: (
     result: SchedulerSearchResult | string | null | undefined
   ) => void

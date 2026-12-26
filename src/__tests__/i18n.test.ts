@@ -79,6 +79,30 @@ describe('dictionnaires embarqués', () => {
       ).toEqual([])
     }
   })
+
+  test('les sept jours sont nommés correctement dans chaque langue', () => {
+    // Régression des issues #19 (japonais), #22 (chinois) et #25 (coréen) :
+    // les dictionnaires contenaient des traductions automatiques (« 3月 » pour
+    // mardi, « 海 » pour mercredi, « Diens » pour mardi en allemand).
+    const expected: Record<string, string[]> = {
+      en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      fr: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+      es: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+      de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sam', 'So'],
+      ar: ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'],
+      ja: ['月', '火', '水', '木', '金', '土', '日'],
+      ko: ['월', '화', '수', '목', '금', '토', '일'],
+      zh: ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'],
+      pt: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+    }
+    const weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
+
+    for (const [locale, labels] of Object.entries(expected)) {
+      expect(getMessages(locale)).toMatchObject(
+        Object.fromEntries(weekdays.map((key, index) => [key, labels[index]]))
+      )
+    }
+  })
 })
 
 describe('createTranslator', () => {

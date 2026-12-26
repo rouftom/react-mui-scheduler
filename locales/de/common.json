@@ -4,12 +4,12 @@
   "month": "Monat",
   "timeline": "Zeitleiste",
   "mon": "Mo",
-  "tue": "Diens",
-  "wed": "Mitt",
-  "thu": "Donner",
-  "fri": "Frei",
+  "tue": "Di",
+  "wed": "Mi",
+  "thu": "Do",
+  "fri": "Fr",
   "sat": "Sam",
-  "sun": "Sonn",
+  "sun": "So",
   "search": "Suchen...",
   "viewSwitcher": "Ansicht wechseln",
   "createEvent": "Neuer Termin",
@@ -39,5 +39,7 @@
   "print": "Drucken",
   "options": "Optionen",
   "exportCsv": "CSV exportieren",
-  "exportPdf": "PDF exportieren"
+  "exportPdf": "PDF exportieren",
+  "previous": "Zurück",
+  "next": "Weiter"
 }

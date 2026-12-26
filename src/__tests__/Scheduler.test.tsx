@@ -224,4 +224,94 @@ describe('Scheduler (MUI v9)', () => {
 
     expect(screen.getByText('Consultation')).toBeDefined()
   })
+
+  test('defaultDate choisit le mois affiché au premier rendu', () => {
+    renderScheduler({ defaultDate: '2026-03-15' })
+
+    // La toolbar affiche le mois de la date initiale, pas le mois courant.
+    expect(screen.getByText('March-2026')).toBeDefined()
+  })
+
+  test('onDateChange reçoit la nouvelle date et la précédente', () => {
+    const onDateChange = mock((_date: Date, _previous: Date) => {})
+
+    renderScheduler({ defaultDate: '2026-03-15', onDateChange })
+
+    fireEvent.click(screen.getByLabelText('Next'))
+
+    expect(onDateChange).toHaveBeenCalledTimes(1)
+
+    const [date, previous] = onDateChange.mock.calls[0]
+
+    expect(format(date, 'yyyy-MM-dd')).toBe('2026-04-15')
+    expect(format(previous, 'yyyy-MM-dd')).toBe('2026-03-15')
+    expect(screen.getByText('April-2026')).toBeDefined()
+  })
+
+  test('onModeChange reçoit la vue choisie et la précédente', () => {
+    const onModeChange = mock(
+      (_mode: string, _previousMode: string) => {}
+    )
+
+    renderScheduler({ onModeChange })
+
+    const select = screen
+      .getAllByRole('combobox')
+      .find(node => node.getAttribute('aria-haspopup') === 'listbox')
+
+    if (!select) throw new Error('selecteur de vue introuvable')
+    fireEvent.mouseDown(select)
+    fireEvent.click(screen.getByRole('option', { name: 'Week' }))
+
+    expect(onModeChange).toHaveBeenCalledTimes(1)
+    expect(onModeChange.mock.calls[0]).toEqual(['week', 'month'])
+  })
+
+  test('options.modes restreint le sélecteur et la vue initiale', () => {
+    renderScheduler({
+      options: { modes: ['day', 'week'], defaultMode: 'month' }
+    })
+
+    // `month` est exclu : la première vue autorisée prend le relais.
+    expect(screen.getAllByText('Day').length).toBeGreaterThan(0)
+
+    const select = screen
+      .getAllByRole('combobox')
+      .find(node => node.getAttribute('aria-haspopup') === 'listbox')
+
+    if (!select) throw new Error('selecteur de vue introuvable')
+    fireEvent.mouseDown(select)
+
+    expect(screen.queryByRole('option', { name: 'Month' })).toBeNull()
+    expect(screen.queryByRole('option', { name: 'Timeline' })).toBeNull()
+    expect(screen.getByRole('option', { name: 'Week' })).toBeDefined()
+  })
+
+  test('onCellClick fonctionne sur une cellule qui contient un événement', () => {
+    const onCellClick = mock(
+      (_event: unknown, _row: unknown, _day: unknown) => {}
+    )
+    const onTaskClick = mock((_event: unknown, _task: unknown) => {})
+
+    renderScheduler({
+      events: [{ ...events[0], date: format(new Date(), 'yyyy-MM-dd') }],
+      onCellClick,
+      onTaskClick
+    })
+
+    const chip = screen
+      .getByText('Consultation')
+      .closest('.resizable-item') as HTMLElement
+    const cell = chip.closest('th') as HTMLElement
+
+    // Le clic sur la tâche ne déclenche que `onTaskClick`. `detail: 1` imite
+    // un vrai clic simple (jsdom laisse `detail` à 0 par défaut).
+    fireEvent.click(chip, { detail: 1 })
+    expect(onTaskClick).toHaveBeenCalledTimes(1)
+    expect(onCellClick).not.toHaveBeenCalled()
+
+    // La cellule reste cliquable malgré la présence de l'événement (#20, #21).
+    fireEvent.click(cell)
+    expect(onCellClick).toHaveBeenCalledTimes(1)
+  })
 })

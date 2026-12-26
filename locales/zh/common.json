@@ -39,5 +39,7 @@
   "print": "打印",
   "options": "选项",
   "exportCsv": "导出 CSV",
-  "exportPdf": "导出 PDF"
+  "exportPdf": "导出 PDF",
+  "previous": "上一个",
+  "next": "下一个"
 }

@@ -217,9 +217,10 @@ function MonthModeView ({
   ) => {
     event.preventDefault()
     event.stopPropagation()
-    if (day?.data?.length === 0 && onCellClick) {
-      onCellClick(event, row, day)
-    }
+    // Une cellule reste cliquable quand elle contient des événements : c'est
+    // le clic sur l'événement lui-même qui remonte à `onTaskClick` et coupe
+    // la propagation, pas la présence d'événements dans la cellule.
+    onCellClick?.(event, row, day)
   }
   
   /**
@@ -250,16 +251,12 @@ function MonthModeView ({
           boxSx={{ px: 0.5 }}
           key={`item-d-${task?.id}-${rowId}`}
           onClick={event => {
-            //console.log(event)
+            // Le clic sur la tâche ne doit pas déclencher `onCellClick` via la
+            // cellule parente, y compris au double clic.
+            event.stopPropagation()
 
-            switch (event.detail) {
-              case 1: {
-                handleTaskClick(event, task)
-                break
-              }
-              default: {
-                break
-              }
+            if (event.detail === 1) {
+              handleTaskClick(event, task)
             }
           }}
           onDragStart={e => onCellDragStart(e, task, rowId)}
