@@ -158,6 +158,18 @@ ReactDOM.render(<Wrapper />, document.querySelector('#yourComponentRootId'))
 
 For more details about date formats, see [date-fns docs](https://date-fns.org/v2.24.0/docs/)
 
+## Event duration
+
+The week and day views anchor an event on the half-hour row that contains its
+`startHour` and stretch the box over its real duration. A `04:00 AM` to
+`06:00 AM` event therefore covers four rows instead of one.
+
+- Overlapping events share the column width side by side.
+- An event whose `endHour` is earlier than its `startHour` ends on the next day.
+- `endDate` (`yyyy-MM-dd`) continues the event on every day it spans, with a
+  `↳` prefix on the following days.
+- Dragging an event keeps its duration and moves the end with the start.
+
 ## Props
 
 | Name                      | Type    | Default | Description                                                      | Values                                         |

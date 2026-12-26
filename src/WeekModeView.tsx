@@ -24,6 +24,8 @@ import {
 } from 'date-fns'
 import EventItem from './EventItem'
 import NowIndicator from './NowIndicator'
+import { SLOT_HEIGHT, useDayLayouts } from './eventLayout'
+import type { EventBox } from './eventLayout'
 import { useNow } from './useNow'
 import {
   formatHourInput,
@@ -57,7 +59,7 @@ const StyledTableCell = styled(TableCell)(() => ({
   },
   [`&.${tableCellClasses.body}`]: {
     fontSize: 12,
-    height: 16,
+    height: SLOT_HEIGHT,
     width: 128,
     maxWidth: 128,
     cursor: 'pointer',
@@ -146,6 +148,7 @@ function WeekModeView ({
   const theme = useTheme()
   const t = useTranslator()
   const now = useNow()
+  const layouts = useDayLayouts(rows, columns)
   const [state, setState] = useState<WeekState>({ columns, rows })
 
   // Colonnes et cellules du jour courant : l'en-tête reçoit une pastille et
@@ -289,11 +292,13 @@ function WeekModeView ({
     tasks: SchedulerEvent[] | undefined,
     rowLabel: string | number | undefined,
     rowIndex: number,
-    dayIndex: number
+    dayIndex: number,
+    layout?: Map<SchedulerEvent, EventBox>
   ) => {
     return tasks?.map((task, itemIndex) => {
       // Un jour de continuation n'a pas d'heure de départ propre : le
       // glisser-déposer reste sur le premier jour de la tâche.
+      const box = layout?.get(task)
       const condition =
         !searchResult ||
         (typeof searchResult === 'object' &&
@@ -312,7 +317,17 @@ function WeekModeView ({
             e, {...task, itemIndex}, rowLabel, rowIndex, dayIndex
           )}
           sx={{
-            py: 0, mb: .5, color: "#fff",
+            // La boîte est ancrée sur la ligne de départ et déborde sur les
+            // suivantes pour couvrir la durée réelle de l'événement.
+            position: box ? 'absolute' : 'relative',
+            top: box?.top ?? 0,
+            left: box?.left ?? 0,
+            width: box?.width ?? '100%',
+            height: box?.height,
+            zIndex: box ? 2 : undefined,
+            overflow: 'hidden',
+            boxSizing: 'border-box',
+            py: 0, mb: 0, color: "#fff",
             backgroundColor: task?.color || theme.palette.primary.light
           }}
         />
@@ -428,7 +443,7 @@ function WeekModeView ({
                         align="center"
                         component="th"
                         sx={{
-                          px: .3, py: .5,
+                          px: .3, py: 0,
                           position: 'relative',
                           //backgroundColor: (
                           //  state?.activeItem?.id === day?.id ? theme.palette.action.hover : 'inherit'
@@ -446,7 +461,8 @@ function WeekModeView ({
                           day.data,
                           row?.label,
                           rowIndex,
-                          dayIndex
+                          dayIndex,
+                          layouts.get(dayIndex)
                         )}
                         {offset !== null ? (
                           <NowIndicator offset={offset} />

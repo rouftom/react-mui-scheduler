@@ -188,6 +188,95 @@ describe('Scheduler (MUI v9)', () => {
     ).toBe('false')
   })
 
+  test('étire une tâche sur sa durée réelle en vue semaine', () => {
+    renderScheduler({
+      events: [
+        {
+          ...events[0],
+          date: format(new Date(), 'yyyy-MM-dd'),
+          startHour: '04:00 AM',
+          endHour: '06:00 AM'
+        }
+      ],
+      options: { defaultMode: 'week' }
+    })
+
+    const chip = screen
+      .getByText('Consultation')
+      .closest<HTMLElement>('.resizable-item')
+
+    if (!chip) throw new Error('tache introuvable')
+    const style = window.getComputedStyle(chip)
+
+    // Quatre lignes de 30 minutes, moins l'espace entre deux tâches.
+    expect(style.height).toBe(`${4 * 28 - 2}px`)
+    // La boîte démarre sur la ligne de 04:00, sans décalage interne.
+    expect(style.top).toBe('0px')
+    expect(style.position).toBe('absolute')
+  })
+
+  test('étire aussi une tâche en vue jour', () => {
+    renderScheduler({
+      events: [
+        {
+          ...events[0],
+          date: format(new Date(), 'yyyy-MM-dd'),
+          startHour: '03:15 AM',
+          endHour: '05:00 AM'
+        }
+      ],
+      options: { defaultMode: 'day' }
+    })
+
+    const chip = screen
+      .getByText('Consultation')
+      .closest<HTMLElement>('.resizable-item')
+
+    if (!chip) throw new Error('tache introuvable')
+    const style = window.getComputedStyle(chip)
+
+    // Une heure trois quarts, dont la première ligne commence à mi-hauteur.
+    expect(style.height).toBe(`${(105 / 30) * 28 - 2}px`)
+    expect(style.top).toBe('14px')
+  })
+
+  test('partage la largeur entre deux tâches qui se chevauchent', () => {
+    renderScheduler({
+      events: [
+        {
+          ...events[0],
+          id: 'a',
+          label: 'Chevauchement A',
+          date: format(new Date(), 'yyyy-MM-dd'),
+          startHour: '02:00 PM',
+          endHour: '04:00 PM'
+        },
+        {
+          ...events[0],
+          id: 'b',
+          label: 'Chevauchement B',
+          date: format(new Date(), 'yyyy-MM-dd'),
+          startHour: '03:00 PM',
+          endHour: '05:00 PM'
+        }
+      ],
+      options: { defaultMode: 'week' }
+    })
+
+    const first = screen
+      .getByText('Chevauchement A')
+      .closest<HTMLElement>('.resizable-item')
+    const second = screen
+      .getByText('Chevauchement B')
+      .closest<HTMLElement>('.resizable-item')
+
+    if (!first || !second) throw new Error('taches introuvables')
+
+    // Chaque tâche occupe une demi-largeur, côte à côte.
+    expect(window.getComputedStyle(first).width).toBe('calc(50% - 2px)')
+    expect(window.getComputedStyle(second).left).toBe('calc(50% + 1px)')
+  })
+
   test('marque le jour courant et l’heure courante en vue semaine', () => {
     renderScheduler({ options: { defaultMode: 'week' } })
 
