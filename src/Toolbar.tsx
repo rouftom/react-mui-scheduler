@@ -122,11 +122,18 @@ function SchedulerToolbar({
     }
   ]
 
-  // `modes` restreint le sélecteur sans changer l'ordre historique.
-  const viewOptions =
+  // `modes` restreint le sélecteur et fixe son ordre. Les valeurs inconnues
+  // sont ignorées ; une liste vide retombe sur les quatre vues.
+  const requestedOptions =
     Array.isArray(modes) && modes.length > 0
-      ? allViewOptions.filter(option => modes.includes(option.value))
-      : allViewOptions
+      ? modes
+          .map(value => allViewOptions.find(option => option.value === value))
+          .filter((option): option is (typeof allViewOptions)[number] =>
+            Boolean(option)
+          )
+      : []
+  const viewOptions =
+    requestedOptions.length > 0 ? requestedOptions : allViewOptions
 
   // Une vue retirée de `modes` ne doit pas rester sélectionnée.
   const activeMode = viewOptions.some(option => option.value === normalizedMode)
