@@ -24,6 +24,8 @@ import {
 } from 'date-fns'
 import EventItem from './EventItem'
 import NowIndicator from './NowIndicator'
+import { SLOT_HEIGHT, useDayLayouts } from './eventLayout'
+import type { EventBox } from './eventLayout'
 import { useNow } from './useNow'
 import { useTranslator } from '../locales/i18n'
 import {
@@ -59,7 +61,7 @@ const StyledTableCell = styled(TableCell)(() => ({
   },
   [`&.${tableCellClasses.body}`]: {
     fontSize: 12,
-    height: 16,
+    height: SLOT_HEIGHT,
     width: 128,
     maxWidth: 128,
     cursor: 'pointer',
@@ -144,6 +146,7 @@ function DayModeView ({
   const theme = useTheme()
   const t = useTranslator()
   const now = useNow()
+  const layouts = useDayLayouts(rows, columns)
   const [state, setState] = useState<DayState>({ columns, rows })
 
   // Jour courant : pastille dans l'en-tête, ligne rouge à l'heure courante.
@@ -320,9 +323,11 @@ function DayModeView ({
     tasks: SchedulerEvent[] | undefined,
     rowLabel: string | number | undefined,
     rowIndex: number,
-    dayIndex: number
+    dayIndex: number,
+    layout?: Map<SchedulerEvent, EventBox>
   ) => {
     return tasks?.map((task, itemIndex) => {
+      const box = layout?.get(task)
       const condition =
         !searchResult ||
         (typeof searchResult === 'object' &&
@@ -341,7 +346,16 @@ function DayModeView ({
             e, {...task, itemIndex}, rowLabel, rowIndex, dayIndex
           )}
           sx={{
-            py: 0, mb: .5, color: "#fff",
+            // Boîte ancrée sur la ligne de départ et étirée sur la durée.
+            position: box ? 'absolute' : 'relative',
+            top: box?.top ?? 0,
+            left: box?.left ?? 0,
+            width: box?.width ?? '100%',
+            height: box?.height,
+            zIndex: box ? 2 : undefined,
+            overflow: 'hidden',
+            boxSizing: 'border-box',
+            py: 0, mb: 0, color: "#fff",
             backgroundColor: task?.color || theme.palette.primary.light
           }}
         />
@@ -461,7 +475,7 @@ function DayModeView ({
                         align="center"
                         component="th"
                         colSpan={2}
-                        sx={{ px: .3, py: .5, position: 'relative' }}
+                        sx={{ px: .3, py: 0, position: 'relative' }}
                         onDragEnd={onCellDragEnd}
                         onDragOver={onCellDragOver}
                         onDragEnter={e => onCellDragEnter(e, row?.label, rowIndex, dayIndex)}
@@ -470,7 +484,13 @@ function DayModeView ({
                         )}
                       >
                         {day && day.data.length > 0
-                          ? renderTask(day.data, row?.label, rowIndex, dayIndex)
+                          ? renderTask(
+                              day.data,
+                              row?.label,
+                              rowIndex,
+                              dayIndex,
+                              layouts.get(dayIndex)
+                            )
                           : null}
                         {offset !== null ? (
                           <NowIndicator offset={offset} />
