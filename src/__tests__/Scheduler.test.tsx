@@ -51,6 +51,22 @@ describe('Scheduler (MUI v9)', () => {
     expect(screen.getByRole('option', { name: 'Chronologie' })).toBeDefined()
   })
 
+  test('une locale régionale comme pt-BR trouve son dictionnaire', () => {
+    renderScheduler({ locale: 'pt-BR' })
+
+    expect(screen.getByText('Mês')).toBeDefined()
+
+    const select = screen
+      .getAllByRole('combobox')
+      .find(node => node.getAttribute('aria-haspopup') === 'listbox')
+
+    if (!select) throw new Error('selecteur de vue introuvable')
+    fireEvent.mouseDown(select)
+
+    expect(screen.getByRole('option', { name: 'Semana' })).toBeDefined()
+    expect(screen.getByRole('option', { name: 'Cronologia' })).toBeDefined()
+  })
+
   test('accepte des messages personnalisés', () => {
     renderScheduler({ locale: 'en', messages: { month: 'Période' } })
 

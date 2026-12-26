@@ -21,7 +21,7 @@ import TimeLineModeView from './TimeLineModeView'
 import DateFnsLocaleContext from '../locales/dateFnsContext'
 import { formatHourInput } from './hours'
 import { createTranslator, TranslatorContext } from '../locales/i18n'
-import { ar, de, enAU, es, fr, ja, ko, ru, zhCN } from 'date-fns/locale'
+import { getDateFnsLocale } from '../locales/dateFns'
 import type {
   SchedulerAlertProps,
   SchedulerColumn,
@@ -228,16 +228,9 @@ function Scheduler({
         ? (Fade as typeof Slide)
         : Slide
 
-  let dateFnsLocale: Locale = enAU
-
-  if (locale === 'fr') { dateFnsLocale = fr }
-  if (locale === 'ko') { dateFnsLocale = ko }
-  if (locale === 'de') { dateFnsLocale = de }
-  if (locale === 'es') { dateFnsLocale = es }
-  if (locale === 'ar') { dateFnsLocale = ar }
-  if (locale === 'ja') { dateFnsLocale = ja }
-  if (locale === 'ru') { dateFnsLocale = ru }
-  if (locale === 'zh') { dateFnsLocale = zhCN }
+  // Les locales régionales (`pt-BR`, `zh-CN`) trouvent leur date-fns via la
+  // langue de base, comme le fait `createTranslator`.
+  const dateFnsLocale: Locale = getDateFnsLocale(locale)
 
   /**
    * @name getMonthHeader
