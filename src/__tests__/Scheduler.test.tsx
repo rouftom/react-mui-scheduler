@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within
+} from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import { addDays, format, startOfWeek } from 'date-fns'
@@ -309,6 +315,24 @@ describe('Scheduler (MUI v9)', () => {
         configurable: true
       })
     }
+  })
+
+  test('options.modes fixe aussi l’ordre du sélecteur', () => {
+    renderScheduler({ options: { modes: ['timeline', 'month'] } })
+
+    const select = screen
+      .getAllByRole('combobox')
+      .find(node => node.getAttribute('aria-haspopup') === 'listbox')
+
+    if (!select) throw new Error('selecteur de vue introuvable')
+    fireEvent.mouseDown(select)
+
+    const listbox = screen.getByRole('listbox')
+    const labels = within(listbox)
+      .getAllByRole('option')
+      .map(option => option.textContent)
+
+    expect(labels).toEqual(['Timeline', 'Month'])
   })
 
   test('onCellClick fonctionne sur une cellule qui contient un événement', () => {
