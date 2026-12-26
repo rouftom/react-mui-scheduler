@@ -162,7 +162,7 @@ For more details about date formats, see [date-fns docs](https://date-fns.org/v2
 
 | Name                      | Type    | Default | Description                                                      | Values                                         |
 | ------------------------- | ------- | ------- | ---------------------------------------------------------------- | ---------------------------------------------- |
-| locale                    | string  | `en`    | This prop is used to set the locale of the scheduler             | `ar`, `de`, `en`, `es`, `fr`, `ja`, `ko`, `zh` |
+| locale                    | string  | `en`    | This prop is used to set the locale of the scheduler             | `ar`, `de`, `en`, `es`, `fr`, `ja`, `ko`, `pt`, `zh` |
 | messages                  | object  |         | Label overrides merged over the dictionary of `locale`           | any key of the locale files                    |
 | events                    | object  |         | This prop sets event data                                        |                                                |
 | legacyStyle               | boolean | `false` | This prop allows to use the old display style                    | `false`, `true`                                |
@@ -280,7 +280,7 @@ const [editor, setEditor] = useState(null)
   an event can start one evening and end the next morning; the dialog is
   `fullWidth` and follows `maxWidth`;
 - validation: non-empty label, real calendar date (`2026-02-31` is rejected),
-  end strictly after start - messages come from the 8 bundled locales;
+  end strictly after start - messages come from the 9 bundled locales;
 - hours accept `09:00`, `9:00 pm`, `09:00 AM` and `Date`; `onSubmit` returns the
   library display format (`hh:mm AM/PM`) and the parsed `Date`s;
 - `slots.header`, `slots.fields` and `slots.footer` replace parts of the dialog

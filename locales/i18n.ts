@@ -7,6 +7,7 @@ import es from './es/common.json'
 import fr from './fr/common.json'
 import ja from './ja/common.json'
 import ko from './ko/common.json'
+import pt from './pt-br/common.json'
 import zh from './zh/common.json'
 
 /**
@@ -22,6 +23,7 @@ const dictionaries: Record<string, Record<string, string>> = {
   fr,
   ja,
   ko,
+  pt,
   zh
 }
 
