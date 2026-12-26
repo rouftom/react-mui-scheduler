@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 import { addDays, format, startOfWeek } from 'date-fns'
 
@@ -285,6 +286,29 @@ describe('Scheduler (MUI v9)', () => {
     expect(screen.queryByRole('option', { name: 'Month' })).toBeNull()
     expect(screen.queryByRole('option', { name: 'Timeline' })).toBeNull()
     expect(screen.getByRole('option', { name: 'Week' })).toBeDefined()
+  })
+
+  test('se rend sans localStorage, comme côté serveur', () => {
+    // Régression de l’issue #17 : le rendu Next.js plantait sur localStorage.
+    const stored = globalThis.localStorage
+
+    // @ts-expect-error le navigateur n’a pas de localStorage côté serveur.
+    delete globalThis.localStorage
+
+    try {
+      expect(() =>
+        renderToString(
+          <ThemeProvider theme={theme}>
+            <Scheduler events={events} defaultDate="2026-03-15" />
+          </ThemeProvider>
+        )
+      ).not.toThrow()
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', {
+        value: stored,
+        configurable: true
+      })
+    }
   })
 
   test('onCellClick fonctionne sur une cellule qui contient un événement', () => {
