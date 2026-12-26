@@ -39,5 +39,7 @@
   "print": "인쇄",
   "options": "옵션",
   "exportCsv": "CSV 내보내기",
-  "exportPdf": "PDF 내보내기"
+  "exportPdf": "PDF 내보내기",
+  "previous": "이전",
+  "next": "다음"
 }

@@ -47,7 +47,11 @@ import type {
 interface SchedulerToolbarComponentProps {
   events: SchedulerEvent[]
   today: Date
+  /** Date affichée par la toolbar, tenue par le Scheduler. */
+  date?: Date
   switchMode?: string
+  /** Vues proposées ; absent : les quatre. */
+  modes?: string[]
   AlertProps?: SchedulerAlertProps
   toolbarProps?: SchedulerToolbarProps
   onModeChange?: (mode: string) => void
@@ -66,7 +70,9 @@ type DateShift = (
 function SchedulerToolbar({
   events,
   today,
+  date,
   switchMode,
+  modes,
   AlertProps = {},
   toolbarProps = {},
   onModeChange,
@@ -83,18 +89,17 @@ function SchedulerToolbar({
   >()
   const [anchorMenuEl, setAnchorMenuEl] = useState<HTMLElement | null>(null)
   const [anchorDateEl, setAnchorDateEl] = useState<HTMLElement | null>(null)
-  const [selectedDate, setSelectedDate] = useState<Date>(today || new Date())
+  const [selectedDate, setSelectedDate] = useState<Date>(
+    date || today || new Date()
+  )
   const [daysInMonth, setDaysInMonth] = useState(getDaysInMonth(selectedDate))
 
   const openMenu = Boolean(anchorMenuEl)
   const openDateSelector = Boolean(anchorDateEl)
   const dateFnsLocale = useContext(DateFnsLocaleContext)
   const normalizedMode = (mode || switchMode || 'month').toLowerCase()
-  const isDayMode = normalizedMode === 'day'
-  const isWeekMode = normalizedMode === 'week'
-  const isMonthMode = normalizedMode === 'month'
 
-  const viewOptions = [
+  const allViewOptions = [
     {
       label: t('month'),
       value: 'month',
@@ -116,6 +121,20 @@ function SchedulerToolbar({
       icon: <ViewTimelineIcon fontSize="small" color="action" />
     }
   ]
+
+  // `modes` restreint le sélecteur sans changer l'ordre historique.
+  const viewOptions =
+    Array.isArray(modes) && modes.length > 0
+      ? allViewOptions.filter(option => modes.includes(option.value))
+      : allViewOptions
+
+  // Une vue retirée de `modes` ne doit pas rester sélectionnée.
+  const activeMode = viewOptions.some(option => option.value === normalizedMode)
+    ? normalizedMode
+    : viewOptions[0].value
+  const isDayMode = activeMode === 'day'
+  const isWeekMode = activeMode === 'week'
+  const isMonthMode = activeMode === 'month'
 
   const commonIconButtonProps = {
     size: 'medium',
@@ -196,6 +215,16 @@ function SchedulerToolbar({
     }
   }, [switchMode])
 
+  // La date peut venir du parent : changement de mois par une vue, ou
+  // `defaultDate` au premier rendu.
+  useEffect(() => {
+    if (date && date.getTime() !== selectedDate.getTime()) {
+      setSelectedDate(date)
+      setDaysInMonth(getDaysInMonth(date))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [date])
+
   return (
     <Toolbar
       variant="dense"
@@ -222,6 +251,7 @@ function SchedulerToolbar({
                 <IconButton
                   sx={{ ml: 0, mr: -0.1 }}
                   {...commonIconButtonProps}
+                  aria-label={t('previous')}
                   onClick={() => handleChangeDate(sub as DateShift)}
                 >
                   <ChevronLeftIcon />
@@ -243,6 +273,7 @@ function SchedulerToolbar({
                 <IconButton
                   sx={{ ml: 0.2 }}
                   {...commonIconButtonProps}
+                  aria-label={t('next')}
                   onClick={() => handleChangeDate(add as DateShift)}
                 >
                   <ChevronRightIcon />
@@ -327,7 +358,7 @@ function SchedulerToolbar({
             {showSwitchModeButtons && (
               <FormControl size="small" sx={{ minWidth: 156, mr: 1.3 }}>
                 <Select
-                  value={mode}
+                  value={activeMode}
                   onChange={(event: SelectChangeEvent) => setMode(event.target.value)}
                   aria-label={t('viewSwitcher')}
                   renderValue={value => {

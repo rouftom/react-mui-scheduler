@@ -165,13 +165,16 @@ For more details about date formats, see [date-fns docs](https://date-fns.org/v2
 | locale                    | string  | `en`    | This prop is used to set the locale of the scheduler             | `ar`, `de`, `en`, `es`, `fr`, `ja`, `ko`, `pt`, `zh` |
 | messages                  | object  |         | Label overrides merged over the dictionary of `locale`           | any key of the locale files                    |
 | events                    | object  |         | This prop sets event data                                        |                                                |
+| defaultDate               | Date \| string | today | Date shown on the first render, as a `Date` or `yyyy-MM-dd` | any valid date |
 | legacyStyle               | boolean | `false` | This prop allows to use the old display style                    | `false`, `true`                                |
 | options                   | object  |         | This prop is used to set scheduler properties                    |                                                |
 | alertProps                | object  |         | This prop is used to set scheduler properties                    |                                                |
 | toolbarProps              | object  |         | This prop is used to set toolbar properties                      |                                                |
 | onEventsChange            | event   |         | This event is fired when the event change occurs                 |                                                |
-| onCellClick               | event   |         | This event is fired when a cell is clicked                       |                                                |
+| onCellClick               | event   |         | This event is fired when a cell is clicked, even when it contains events |                                        |
 | onTaskClick               | event   |         | This event is fired when a task is clicked                       |                                                |
+| onModeChange              | event   |         | Fired when the user switches view, with `(mode, previousMode)`   |                                                |
+| onDateChange              | event   |         | Fired when the user changes the date, with `(date, previousDate)` |                                               |
 | onAlertCloseButtonClicked | event   |         | This event is fired when the close button of the alert component |                                                |
 
 Labels are in English by default. Override any of them without retranslating
@@ -191,6 +194,7 @@ the rest:
 | transitionMode | string | `zoom`  | This option is used to define the type of scheduler transition                              | `zoom`, `fade`, `slide`            |
 | startWeekOn    | string | `mon`   | This option is used to set the start of the calendar week to Monday or Sunday               | `mon`, `sun`                       |
 | defaultMode    | string | `week`  | This option allows you to define the type of view to display                                | `month`, `week`, `day`, `timeline` |
+| modes          | array  | all     | Views offered in the selector, in that order; an excluded `defaultMode` falls back to the first entry | `['month', 'week', 'day', 'timeline']` |
 | minWidth       | number | `540`   | Minimum width before the view scrolls horizontally; the view then fills the available width | `number`                           |
 | maxWidth       | number | `540`   | This option allows you to define the maximum width of the container                         | `number`                           |
 | minHeight      | number | `540`   | This option allows you to define the minimum height of the container                        | `number`                           |

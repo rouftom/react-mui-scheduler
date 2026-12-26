@@ -26,11 +26,48 @@ import type {
   SchedulerAlertProps,
   SchedulerColumn,
   SchedulerEvent,
+  SchedulerMode,
+  SchedulerOptions,
   SchedulerProps,
   SchedulerRow,
   SchedulerSearchResult
 } from './types'
 
+/** Vues que le sélecteur peut proposer, dans l'ordre historique. */
+const ALL_MODES: SchedulerMode[] = ['month', 'week', 'day', 'timeline']
+
+/**
+ * Vues autorisées par `options.modes`.
+ *
+ * Les valeurs inconnues et les doublons sont écartés ; une liste vide ou
+ * entièrement invalide retombe sur les quatre vues.
+ */
+const allowedModesOf = (options?: SchedulerOptions): SchedulerMode[] => {
+  const requested = Array.isArray(options?.modes) ? options.modes : ALL_MODES
+  const seen = new Set<string>()
+
+  const modes = requested.filter(mode => {
+    if (!ALL_MODES.includes(mode) || seen.has(mode)) return false
+
+    seen.add(mode)
+    return true
+  })
+
+  return modes.length > 0 ? modes : ALL_MODES
+}
+
+/** Date initiale : `Date` ou `yyyy-MM-dd`, sinon le repli fourni. */
+const initialDate = (value?: Date | string, fallback = new Date()): Date => {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value
+
+  if (typeof value === 'string' && value) {
+    const parsed = parse(value.slice(0, 10), 'yyyy-MM-dd', new Date())
+
+    if (!Number.isNaN(parsed.getTime())) return parsed
+  }
+
+  return fallback
+}
 
 /**
  * Bornes réelles d'un événement.
@@ -168,16 +205,21 @@ function Scheduler({
   options = {},
   PaperProps = {},
   AlertProps = {},
+  defaultDate,
   onCellClick,
   legacyStyle = false,
   onTaskClick,
   toolbarProps = {},
   onSearchResult,
   onEventsChange,
+  onModeChange,
+  onDateChange,
   preventDefaultOnSearch = false,
   onAlertCloseButtonClicked
 }: SchedulerProps) {
   const today = new Date()
+  const initialDay = initialDate(defaultDate, today)
+  const allowedModes = allowedModesOf(options)
 
   const t = useMemo(() => createTranslator(locale, messages), [locale, messages])
 
@@ -194,16 +236,20 @@ function Scheduler({
   const [searchResult, setSearchResult] = useState<
     SchedulerSearchResult | string | null | undefined
   >()
-  const [selectedDay, setSelectedDay] = useState<Date>(today)
+  const [selectedDay, setSelectedDay] = useState<Date>(initialDay)
   const [AlertPropsState, setAlertPropsState] =
     useState<SchedulerAlertProps>(AlertProps)
-  const [mode, setMode] = useState<string>(options?.defaultMode || 'month')
-  const [daysInMonth, setDaysInMonth] = useState(getDaysInMonth(today))
+  const [mode, setMode] = useState<string>(
+    options?.defaultMode && allowedModes.includes(options.defaultMode)
+      ? options.defaultMode
+      : allowedModes[0]
+  )
+  const [daysInMonth, setDaysInMonth] = useState(getDaysInMonth(initialDay))
   const [startWeekOn, setStartWeekOn] = useState<string>(
     options?.startWeekOn || 'mon'
   )
   const [selectedDate, setSelectedDate] = useState<string>(
-    format(today, 'MMMM-yyyy')
+    format(initialDay, 'MMMM-yyyy')
   )
 
   const [weekDays, updateWeekDays] = useReducer((_state: string[]) => {
@@ -528,6 +574,12 @@ function Scheduler({
    * @return void
    */
   const handleDateChange = (day: number, date: Date) => {
+    // Le premier rendu de la toolbar renvoie la date courante : sans ce test,
+    // l'appelant recevrait un changement qui n'en est pas un.
+    if (date.getTime() !== selectedDay.getTime()) {
+      onDateChange?.(date, selectedDay)
+    }
+
     setDaysInMonth(day)
     setSelectedDay(date)
     setSelectedDate(format(date, 'MMMM-yyyy'))
@@ -540,6 +592,9 @@ function Scheduler({
    * @return void
    */
   const handleModeChange = (newMode: string) => {
+    if (newMode === mode) return
+
+    onModeChange?.(newMode as SchedulerMode, mode as SchedulerMode)
     setMode(newMode)
   }
   
@@ -628,10 +683,24 @@ function Scheduler({
   }, [locale, messages])
 
   useEffect(() => {
-    if (options?.defaultMode && options.defaultMode !== mode) {
+    if (
+      options?.defaultMode &&
+      options.defaultMode !== mode &&
+      allowedModes.includes(options.defaultMode)
+    ) {
       setMode(options.defaultMode)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [options?.defaultMode])
+
+  // `options.modes` peut changer en cours de route : la vue courante doit
+  // rester dans la liste, sinon la première vue autorisée prend le relais.
+  useEffect(() => {
+    if (!allowedModes.includes(mode as SchedulerMode)) {
+      setMode(allowedModes[0])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options?.modes, mode])
 
   useEffect(() => {
     if (options?.startWeekOn && options.startWeekOn !== startWeekOn) {
@@ -651,8 +720,10 @@ function Scheduler({
         <DateFnsLocaleContext.Provider value={dateFnsLocale}>
           <SchedulerToolbar
             today={today}
+            date={selectedDay}
             events={events}
             switchMode={mode}
+            modes={allowedModes}
             AlertProps={AlertPropsState}
             toolbarProps={toolbarProps}
             onDateChange={handleDateChange}

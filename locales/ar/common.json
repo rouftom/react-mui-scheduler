@@ -5,11 +5,11 @@
   "timeline": "الجدول الزمني",
   "mon": "الإثنين",
   "tue": "الثلاثاء",
-  "wed": "تزوج",
-  "thu": "خميس",
+  "wed": "الأربعاء",
+  "thu": "الخميس",
   "fri": "الجمعة",
-  "sat": "قعد",
-  "sun": "شمس",
+  "sat": "السبت",
+  "sun": "الأحد",
   "search": "بحث",
   "viewSwitcher": "تبديل العرض",
   "createEvent": "حدث جديد",
@@ -39,5 +39,7 @@
   "print": "طباعة",
   "options": "خيارات",
   "exportCsv": "تصدير CSV",
-  "exportPdf": "تصدير PDF"
+  "exportPdf": "تصدير PDF",
+  "previous": "السابق",
+  "next": "التالي"
 }

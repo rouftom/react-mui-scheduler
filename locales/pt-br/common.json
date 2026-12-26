@@ -39,5 +39,7 @@
   "print": "Imprimir",
   "options": "Opções",
   "exportCsv": "Exportar CSV",
-  "exportPdf": "Exportar PDF"
+  "exportPdf": "Exportar PDF",
+  "previous": "Anterior",
+  "next": "Próximo"
 }
